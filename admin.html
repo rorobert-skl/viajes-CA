@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Interno | MagicPass Travel</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <!-- PANTALLA DE LOGIN -->
+  <div id="loginScreen" class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">✨ MagicPass<span>Travel</span></div>
+      <h1>Panel de Cotizaciones</h1>
+      <p>Ingresa tu contraseña de administrador para gestionar leads y solicitudes ARCO.</p>
+            <form id="loginForm">
+        <div class="form-group">
+          <label for="adminPass">Contraseña</label>
+          <input type="password" id="adminPass" required placeholder="••••••••••••" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label for="adminOtp">Código Google Authenticator (6 dígitos)</label>
+          <input type="text" id="adminOtp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="000000" class="form-input" />
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-block">Entrar al Panel</button>
+        <p id="loginError" class="error-msg hidden"></p>
+      </form>
+      <a href="index.html" class="back-link">← Volver al sitio público</a>
+    </div>
+  </div>
+
+  <!-- DASHBOARD PRINCIPAL (OCULTO HASTA INICIAR SESIÓN) -->
+  <div id="dashboardScreen" class="hidden">
+    <header class="admin-header">
+      <div class="container header-flex">
+        <div class="brand">
+          <span>✨ MagicPass<strong>Admin</strong></span>
+        </div>
+        <div class="header-actions">
+          <button type="button" onclick="loadLeads()" class="btn btn-outline btn-sm">↻ Actualizar</button>
+          <button type="button" onclick="exportToCSV()" class="btn btn-success btn-sm">⬇ Exportar CSV / Excel</button>
+          <button type="button" onclick="logoutAdmin()" class="btn btn-danger-outline btn-sm">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- MÉTRICAS RÁPIDAS -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Leads</span>
+          <strong id="statTotal" class="stat-num">0</strong>
+        </div>
+        <div class="stat-card stat-nuevo">
+          <span class="stat-label">Nuevos</span>
+          <strong id="statNuevo" class="stat-num">0</strong>
+        </div>
+        <div class="stat-card stat-cotizado">
+          <span class="stat-label">Cotizados</span>
+          <strong id="statCotizado" class="stat-num">0</strong>
+        </div>
+        <div class="stat-card stat-apartado">
+          <span class="stat-label">Apartados / Cerrados</span>
+          <strong id="statCerrado" class="stat-num">0</strong>
+        </div>
+      </div>
+
+      <!-- FILTROS Y BUSCADOR -->
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Buscar por nombre, teléfono o parque..." class="form-input search-input" />
+        <select id="statusFilter" class="form-input filter-select">
+          <option value="all">Todos los estatus</option>
+          <option value="Nuevo">Nuevo</option>
+          <option value="Cotizado">Cotizado</option>
+          <option value="Apartado">Apartado</option>
+          <option value="Cerrado">Cerrado</option>
+        </select>
+      </div>
+
+      <!-- TABLA DE LEADS -->
+      <div class="table-wrap">
+        <table class="leads-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Cliente</th>
+              <th>Destino / Servicio</th>
+              <th>Viaje y Personas</th>
+              <th>Notas</th>
+              <th>Estatus</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTableBody">
+            <tr><td colspan="7" class="empty-cell">Cargando solicitudes...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

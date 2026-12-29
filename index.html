@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MagicPass Travel | Viajes a Disney, Universal, Legoland y Six Flags</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="#" class="logo">
+        <span class="logo-icon">✨</span>
+        <span>MagicPass<span class="logo-accent">Travel</span></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#parques">Parques</a>
+        <a href="#combos">Combos</a>
+        <a href="#servicios">Servicios</a>
+        <a href="#guias">Guías</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a href="#cotizar" class="btn btn-primary btn-sm">Cotizar Viaje</a>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <span class="badge-hero">Salidas desde Tijuana / San Ysidro y todo México</span>
+        <h1>Tu aventura mágica en <span class="text-gold">California</span> sin estrés ni filas eternas</h1>
+        <p>
+          Organizamos tu viaje a <strong>Disneyland, Universal Studios, Legoland y Six Flags</strong>. Desde solo boletos oficiales hasta paquetes completos con hotel, transporte y asesoría personalizada.
+        </p>
+        <div class="hero-buttons">
+          <a href="#cotizar" class="btn btn-gold">Solicitar Cotización Gratis</a>
+          <a href="#combos" class="btn btn-outline-light">Ver Paquetes Combinados</a>
+        </div>
+      </div>
+
+      <!-- SELECTOR RÁPIDO -->
+      <div class="quick-card">
+        <h2>¿A qué parque quieres ir?</h2>
+        <p class="quick-subtitle">Elige un destino para prellenar tu cotización al instante.</p>
+        <div id="quick-parks-grid" class="quick-grid"></div>
+        <button type="button" onclick="selectParkAndScroll('Combinado (Varios parques)')" class="btn btn-primary btn-block">
+          Armar paquete combinado →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BARRA DE CONFIANZA -->
+  <section class="trust-bar">
+    <div class="container trust-grid">
+      <div class="trust-item">
+        <span class="trust-icon">🎟️</span>
+        <div>
+          <strong>Boletos 100% Oficiales</strong>
+          <span>Directos en tu app oficial</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon">🚐</span>
+        <div>
+          <strong>Salidas TJ y San Ysidro</strong>
+          <span>Puntos seguros en ambos lados</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon">💳</span>
+        <div>
+          <strong>Aparta y Paga en Partes</strong>
+          <span>Planes flexibles sin intereses</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon">💬</span>
+        <div>
+          <strong>Acompañamiento 1 a 1</strong>
+          <span>Soporte antes y durante tu viaje</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICIOS -->
+  <section id="servicios" class="section bg-white">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Modalidades a tu medida</span>
+        <h2>Elige cómo quieres viajar</h2>
+        <p>Nos adaptamos a tu presupuesto y estilo de viaje, ya sea que cruces por tu cuenta o quieras todo resuelto.</p>
+      </div>
+      <div id="services-grid" class="services-grid"></div>
+    </div>
+  </section>
+
+  <!-- CATÁLOGO DE PARQUES -->
+  <section id="parques" class="section bg-light border-top">
+    <div class="container">
+      <div class="parks-header">
+        <div>
+          <span class="section-tag">Destinos Principales</span>
+          <h2>Explora nuestros parques</h2>
+        </div>
+        <div id="filter-buttons" class="filter-group">
+          <button type="button" data-filter="all" class="filter-btn active">Todos</button>
+          <button type="button" data-filter="familiar" class="filter-btn">Familiar / Niños</button>
+          <button type="button" data-filter="adrenalina" class="filter-btn">Adrenalina / Cine</button>
+        </div>
+      </div>
+      <div id="parks-grid" class="parks-grid"></div>
+    </div>
+  </section>
+
+  <!-- PAQUETES COMBINADOS -->
+  <section id="combos" class="section bg-white border-top">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Aprovecha tu cruce al máximo</span>
+        <h2>Paquetes Combinados Recomendados</h2>
+        <p>Combina dos o más parques en un solo viaje con itinerario optimizado y traslados coordinados.</p>
+      </div>
+      <div id="combos-grid" class="services-grid"></div>
+    </div>
+  </section>
+  <!-- TABLA COMPARATIVA: ¿POR QUÉ RESERVAR CON NOSOTROS? -->
+  <section id="comparativa" class="section bg-light border-top">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">La diferencia MagicPass</span>
+        <h2>¿Por qué planificar tu viaje con nosotros?</h2>
+        <p>Visitar un parque temático sin estrategia puede costarte horas de fila y reservaciones agotadas.</p>
+      </div>
+
+      <div class="compare-wrapper">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>¿Qué incluye tu experiencia?</th>
+              <th>Comprar por tu cuenta</th>
+              <th>Plataformas genéricas</th>
+              <th class="col-featured">✨ MagicPass Travel</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Reservación de fecha en parque</strong></td>
+              <td>Tú debes revisar disponibilidad</td>
+              <td>Solo te venden el código</td>
+              <td class="col-featured">✓ Gestionamos tu calendario</td>
+            </tr>
+            <tr>
+              <td><strong>Estrategia anti-filas / Lightning Lane</strong></td>
+              <td>Curva de aprendizaje difícil</td>
+              <td>✗ Sin asesoría</td>
+              <td class="col-featured">✓ Guía paso a paso por edades</td>
+            </tr>
+            <tr>
+              <td><strong>Logística de cruce (Tijuana / I-94)</strong></td>
+              <td>Investigación por tu cuenta</td>
+              <td>✗ No conocen la frontera</td>
+              <td class="col-featured">✓ Tips de horarios y permiso I-94</td>
+            </tr>
+            <tr>
+              <td><strong>Facilidades de pago / Apartado</strong></td>
+              <td>Pago total de contado</td>
+              <td>Pago total de contado</td>
+              <td class="col-featured">✓ Aparta y liquida poco a poco</td>
+            </tr>
+            <tr>
+              <td><strong>Atención si surge un imprevisto</strong></td>
+              <td>Largas llamadas en inglés</td>
+              <td>Tickets de soporte lentos</td>
+              <td class="col-featured">✓ WhatsApp directo 1 a 1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUÍAS PARA PRIMERIZOS (ABREN EN MODAL) -->
+  <section id="guias" class="section bg-white border-top">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Aprende antes de viajar</span>
+        <h2>Guías Rápidas para Primerizos</h2>
+        <p>Haz clic en cualquier guía para leer nuestros consejos prácticos y evitar errores comunes.</p>
+      </div>
+      <div id="guides-grid" class="services-grid"></div>
+    </div>
+  </section>
+
+  <!-- BLOQUE GRUPOS, ESCUELAS Y EMPRESAS -->
+  <section id="grupos" class="section bg-dark text-white">
+    <div class="container groups-box">
+      <div class="groups-text">
+        <span class="badge-hero">Viajes Privados y Corporativos</span>
+        <h2>¿Viajan en grupo grande, escuela o empresa?</h2>
+        <p>
+          Armamos paquetes a la medida para familias numerosas (+10 personas), viajes de graduación, excursiones escolares e incentivos empresariales con transporte privado y tarifas preferenciales.
+        </p>
+        <ul class="groups-list">
+          <li>✓ Vans o autobuses privados desde Tijuana o San Ysidro</li>
+          <li>✓ Coordinador de grupo y logística de boletos unificada</li>
+          <li>✓ Facturación disponible en México</li>
+        </ul>
+      </div>
+      <div class="groups-action">
+        <button type="button" onclick="selectGroupQuote()" class="btn btn-gold btn-block">
+          Cotizar Viaje Grupal →
+        </button>
+      </div>
+    </div>
+  </section>
+  <!-- COTIZADOR / FORMULARIO DE LEADS -->
+  <section id="cotizar" class="section bg-white">
+    <div class="container container-sm">
+      <div class="section-header">
+        <span class="section-tag">Cotización Personalizada</span>
+        <h2>Arma tu viaje en 1 minuto</h2>
+        <p>Completa tus datos. Guardaremos tu solicitud y te atenderemos de inmediato por WhatsApp con opciones a tu medida.</p>
+      </div>
+
+      <form id="quoteForm" class="quote-form">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="nombre">Tu Nombre *</label>
+            <input type="text" id="nombre" required placeholder="Ej. Laura Martínez" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label for="telefono">WhatsApp / Teléfono *</label>
+            <input type="tel" id="telefono" required placeholder="Ej. 664 123 4567" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="parque">Parque o Combo *</label>
+            <select id="parque" required class="form-input"></select>
+          </div>
+          <div class="form-group">
+            <label for="servicio">Tipo de Servicio *</label>
+            <select id="servicio" required class="form-input"></select>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="fecha">Fecha Tentativa *</label>
+            <input type="date" id="fecha" required class="form-input" />
+          </div>
+          <div class="form-group">
+            <label for="adultos">Adultos (10+ años)</label>
+            <input type="number" id="adultos" min="1" max="50" value="2" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label for="ninos">Niños (3 a 9 años)</label>
+            <input type="number" id="ninos" min="0" max="50" value="0" class="form-input" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="notas">Detalles adicionales (opcional)</label>
+          <textarea id="notas" rows="3" placeholder="Ej. Queremos 2 días en Disney con Park Hopper, saliendo desde Tijuana..." class="form-input"></textarea>
+        </div>
+
+        <div class="privacy-check-wrap">
+          <input type="checkbox" id="aceptoPrivacidad" required class="privacy-checkbox" />
+          <label for="aceptoPrivacidad" class="privacy-label">
+            He leído y acepto el <button type="button" onclick="openLegalModal('privacidad')" class="link-inline">Aviso de Privacidad</button> y autorizo el uso de mis datos para recibir mi cotización por WhatsApp o teléfono.
+          </label>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn btn-whatsapp btn-block">
+          <span>Enviar y Continuar en WhatsApp</span>
+          <span>→</span>
+        </button>
+        <p id="formStatus" class="form-status hidden"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- FAQ AMPLIADO (8 PREGUNTAS CLAVE) -->
+  <section id="faq" class="section bg-light border-top">
+    <div class="container container-sm">
+      <div class="section-header">
+        <span class="section-tag">Dudas Comunes</span>
+        <h2>Preguntas Frecuentes</h2>
+        <p>Todo lo que necesitas saber sobre cruce fronterizo, edades, pagos y reglas de los parques.</p>
+      </div>
+      <div id="faq-list" class="faq-list"></div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-brand">✨ MagicPass Travel</p>
+      <p>Especialistas en parques temáticos de California • Tijuana, Baja California, México</p>
+      <div class="footer-legal-links">
+        <button type="button" onclick="openLegalModal('privacidad')" class="footer-link-btn">Aviso de Privacidad</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('terminos')" class="footer-link-btn">Términos y Condiciones</button>
+        <span>•</span>
+        <button type="button" onclick="openLegalModal('arco')" class="footer-link-btn">Derechos ARCO / Baja de Datos</button>
+      </div>
+      <p class="footer-copy">© 2026 MagicPass Travel. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <!-- MODAL GENÉRICO (GUÍAS Y AVISOS LEGALES) -->
+  <div id="infoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div id="modalHeaderContent" class="modal-tabs"></div>
+        <button type="button" onclick="closeInfoModal()" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="infoModalBody" class="modal-body"></div>
+      <div id="infoModalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- BOTÓN FLOTANTE DE WHATSAPP -->
+  <button type="button" id="floatingWaBtn" class="wa-float" aria-label="Chatear por WhatsApp">
+    <span class="wa-icon-emoji">💬</span>
+    <span class="wa-tooltip">¿Dudas? ¡Cotiza aquí!</span>
+  </button>
+
+  <script src="productos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
