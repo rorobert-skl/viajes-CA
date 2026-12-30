@@ -334,5 +334,23 @@
 
   <script src="productos.js"></script>
   <script src="app.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const hash = window.location.hash.toLowerCase();
+    if (hash === "#privacidad" || hash === "#arco") {
+      // Busca y abre el modal de privacidad automáticamente
+      const botonAviso = document.querySelector('[onclick*="privacidad"], [data-modal*="privacidad"], #btn-privacidad, a[href="#privacidad"]');
+      if (botonAviso) {
+        botonAviso.click();
+      } else {
+        // Fallback: busca cualquier botón o enlace del footer que diga "Aviso de Privacidad"
+        const elementos = Array.from(document.querySelectorAll("a, button"));
+        const enlacePrivacidad = elementos.find(el => el.textContent && el.textContent.toLowerCase().includes("aviso de privacidad"));
+        if (enlacePrivacidad) enlacePrivacidad.click();
+      }
+    }
+  });
+</script>
+
 </body>
 </html>
