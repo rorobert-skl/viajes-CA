@@ -1,239 +1,90 @@
 // ==========================================
-// CONFIGURACIÓN DEL PANEL (EDITA AQUÍ)
+// CONFIGURACIÓN DEL PANEL ADMINISTRATIVO
 // ==========================================
 const ADMIN_CONFIG = {
+  whatsappNumber: '5216646660011',
   scriptProtocol: 'https' + '://',
-  scriptHost: 'script.google.com/macros/s/AKfycbxWP6DHFf32lG9ytEU0LxssuEez7hrxBiUjY8XormeEgXv1OBqF2cSSwbitY_x0-gmHkg/exec'
+  scriptHost: ''script.google.com/macros/s/AKfycbxWP6DHFf32lG9ytEU0LxssuEez7hrxBiUjY8XormeEgXv1OBqF2cSSwbitY_x0-gmHkg/exec',
+  sessionKey: 'magicpass_admin_pass'
 };
 
 let allLeads = [];
-let sessionPassword = '';
 
 function getScriptUrl() {
   return ADMIN_CONFIG.scriptProtocol + ADMIN_CONFIG.scriptHost;
 }
 
-function getPublicQuoteUrl(folio) {
-  const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
-  return base + 'cotizacion.html?id=' + encodeURIComponent(folio);
+function getPublicQuoteUrl(leadId) {
+  const base = window.location.href.split('?')[0].replace(/admin\.html$/i, '');
+  return base + 'cotizacion.html?id=' + encodeURIComponent(leadId);
+}
+
+function parseMoney(str) {
+  const cleaned = String(str || '').replace(/[^0-9.]/g, '');
+  return cleaned ? parseFloat(cleaned) : 0;
+}
+
+function formatMoney(num, referenceStr) {
+  const suffix = String(referenceStr || '').toUpperCase().includes('USD') ? ' USD' : ' MXN';
+  return '$' + num.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + suffix;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const savedPass = sessionStorage.getItem('mp_admin_pass');
+  const savedPass = sessionStorage.getItem(ADMIN_CONFIG.sessionKey);
   if (savedPass) {
-    sessionPassword = savedPass;
     showDashboard();
+    loadLeads(savedPass, '', true);
   }
 
-  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const pass = document.getElementById('adminPass').value.trim();
-    const otpInput = document.getElementById('adminOtp');
-    const otp = otpInput ? otpInput.value.trim() : '';
-    const errEl = document.getElementById('loginError');
-    const btn = document.getElementById('loginBtn');
-
-    btn.disabled = true;
-    btn.textContent = 'Verificando 2FA...';
-    errEl.classList.add('hidden');
-
-    try {
-      const url = getScriptUrl() +
-        '?password=' + encodeURIComponent(pass) +
-        '&otp=' + encodeURIComponent(otp);
-
-      const res = await fetch(url);
-      const data = await res.json();
-
-      if (data.ok) {
-        sessionPassword = pass;
-        sessionStorage.setItem('mp_admin_pass', pass);
-        allLeads = data.leads || [];
-        showDashboard(true);
-      } else {
-        errEl.textContent = data.error || 'Contraseña o código incorrecto';
-        errEl.classList.remove('hidden');
-        if (otpInput) otpInput.value = '';
-      }
-    } catch (err) {
-      errEl.textContent = 'Error de conexión con Google Apps Script.';
-      errEl.classList.remove('hidden');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Entrar al Panel';
-    }
+    const pass = document.getElementById('adminPassInput').value.trim();
+    const otp = document.getElementById('adminTotpInput').value.trim();
+    if (!pass || otp.length !== 6) return;
+    await loadLeads(pass, otp, false);
   });
 
-  document.getElementById('searchInput').addEventListener('input', renderTable);
-  document.getElementById('originFilter').addEventListener('change', renderTable);
-  document.getElementById('statusFilter').addEventListener('change', renderTable);
-  setupQuoteEditorSubmit();
-});
-
-function showDashboard(alreadyLoaded = false) {
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('dashboardScreen').classList.remove('hidden');
-  if (alreadyLoaded) {
-    updateStats();
-    renderTable();
-  } else {
-    loadLeads();
-  }
-}
-
-function logoutAdmin() {
-  sessionStorage.removeItem('mp_admin_pass');
-  sessionPassword = '';
-  location.reload();
-}
-
-async function loadLeads() {
-  const tbody = document.getElementById('leadsTableBody');
-  tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Actualizando cotizaciones...</td></tr>';
-
-  try {
-    const url = getScriptUrl() + '?password=' + encodeURIComponent(sessionPassword) + '&refresh=1';
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data.ok) {
-      allLeads = data.leads || [];
-      updateStats();
-      renderTable();
-    } else {
-      logoutAdmin();
-    }
-  } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Error al cargar datos.</td></tr>';
-  }
-}
-
-function updateStats() {
-  document.getElementById('statTotal').textContent = allLeads.length;
-  document.getElementById('statNuevo').textContent = allLeads.filter(l => l.estatus === 'Nuevo').length;
-  document.getElementById('statCotizado').textContent = allLeads.filter(l => l.estatus === 'Cotizado').length;
-  document.getElementById('statCerrado').textContent = allLeads.filter(l => l.estatus === 'Apartado' || l.estatus === 'Cerrado').length;
-}
-function renderTable() {
-  const tbody = document.getElementById('leadsTableBody');
-  const query = document.getElementById('searchInput').value.toLowerCase().trim();
-  const originFilter = document.getElementById('originFilter').value;
-  const statusFilter = document.getElementById('statusFilter').value;
-
-  const filtered = allLeads.filter(l => {
-    const matchesStatus = statusFilter === 'all' || l.estatus === statusFilter;
-    const matchesOrigin = originFilter === 'all' || (l.origen || 'Web') === originFilter;
-    const text = (l.id + ' ' + l.nombre + ' ' + l.telefono + ' ' + l.parque + ' ' + l.servicio).toLowerCase();
-    return matchesStatus && matchesOrigin && text.includes(query);
+  document.getElementById('refreshBtn').addEventListener('click', () => {
+    const pass = sessionStorage.getItem(ADMIN_CONFIG.sessionKey);
+    if (pass) loadLeads(pass, '', true);
   });
 
-  if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">No hay cotizaciones que coincidan con tu búsqueda.</td></tr>';
-    return;
-  }
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem(ADMIN_CONFIG.sessionKey);
+    location.reload();
+  });
 
-  tbody.innerHTML = filtered.map(lead => {
-    const fechaReg = lead.created_at ? new Date(lead.created_at).toLocaleDateString('es-MX') : '-';
-    const origen = lead.origen || 'Web';
-    const cleanPhone = String(lead.telefono).replace(/\D/g, '');
-    const waPhone = cleanPhone.length === 10 ? '521' + cleanPhone : cleanPhone;
-    const quoteUrl = getPublicQuoteUrl(lead.id);
+  document.getElementById('searchInput').addEventListener('input', applyFilters);
+  document.getElementById('originFilter').addEventListener('change', applyFilters);
+  document.getElementById('statusFilter').addEventListener('change', applyFilters);
+  document.getElementById('exportCsvBtn').addEventListener('click', exportLeadsToCsv);
 
-    const waMsg = lead.precio_total
-      ? `¡Hola ${lead.nombre}! 👋 Ya quedó lista tu propuesta personalizada para *${lead.parque}* (${lead.precio_total}). Revísala y apártala aquí:\n${quoteUrl}`
-      : `¡Hola ${lead.nombre}! 👋 Te escribo de *MagicPass Travel* respecto a tu cotización para *${lead.parque}* (${lead.servicio}).`;
+  document.getElementById('qPrecioTotal').addEventListener('input', updateModalBalance);
+  document.getElementById('qPagado').addEventListener('input', updateModalBalance);
 
-    const waUrl = 'https' + '://' + 'wa' + '.me/' + waPhone + '?text=' + encodeURIComponent(waMsg);
-    const paxCount = (lead.pasajeros && lead.pasajeros.length) ? `<br><small style="color:#16a34a;font-weight:700;">🪪 ${lead.pasajeros.length} pax registrados</small>` : '';
-    const proposalSummary = lead.precio_total
-      ? `<strong>${escapeHtml(lead.precio_total)}</strong><br><small>Anticipo: ${escapeHtml(lead.anticipo || '-')}</small>`
-      : `<small style="color:#64748b;">Sin cotizar aún</small>`;
-
-    return `
-      <tr>
-        <td>
-          <strong>${fechaReg}</strong><br>
-          <small style="color:#64748b">${lead.id}</small><br>
-          <span class="origin-badge origin-${origen}">${origen}</span>
-        </td>
-        <td><strong>${escapeHtml(lead.nombre)}</strong><br><span>${escapeHtml(lead.telefono)}</span></td>
-        <td><strong>${escapeHtml(lead.parque)}</strong><br><small>${escapeHtml(lead.servicio)}</small></td>
-        <td>📅 ${escapeHtml(lead.fecha)}<br>👥 ${lead.adultos} ad, ${lead.ninos} ni${paxCount}</td>
-        <td>${proposalSummary}</td>
-        <td>
-          <select onchange="changeStatus('${lead.id}', this.value)" class="status-select status-${lead.estatus}">
-            <option value="Nuevo" ${lead.estatus === 'Nuevo' ? 'selected' : ''}>Nuevo</option>
-            <option value="Cotizado" ${lead.estatus === 'Cotizado' ? 'selected' : ''}>Cotizado</option>
-            <option value="Apartado" ${lead.estatus === 'Apartado' ? 'selected' : ''}>Apartado</option>
-            <option value="Cerrado" ${lead.estatus === 'Cerrado' ? 'selected' : ''}>Cerrado</option>
-          </select>
-        </td>
-        <td>
-          <div class="actions-cell" style="flex-wrap:wrap;">
-            <button type="button" onclick="openQuoteModal('${lead.id}')" class="btn-quote-mini" title="Armar propuesta">✏️ Cotizar</button>
-            <button type="button" onclick="copyQuoteLink('${lead.id}')" class="btn-link-mini" title="Copiar link de cotización">🔗</button>
-            ${cleanPhone ? `<a href="${waUrl}" target="_blank" class="btn-wa-mini" title="Enviar por WhatsApp">💬</a>` : ''}
-            <button type="button" onclick="deleteLeadARCO('${lead.id}', '${escapeHtml(lead.nombre)}')" class="btn-del-mini" title="Eliminar (ARCO)">🗑️</button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function openQuoteModal(id) {
-  const lead = allLeads.find(l => l.id === id);
-  if (!lead) return;
-
-  document.getElementById('editLeadId').value = lead.id;
-  document.getElementById('modalTitle').textContent = 'Propuesta: ' + lead.id;
-  document.getElementById('modalClientInfo').innerHTML =
-    `<strong>${escapeHtml(lead.nombre)}</strong> (${escapeHtml(lead.origen || 'Web')}) — ${escapeHtml(lead.parque)} | Fecha: ${escapeHtml(lead.fecha)} | ${lead.adultos} ad, ${lead.ninos} ni` +
-    (lead.notas ? `<br><em>Notas: ${escapeHtml(lead.notas)}</em>` : '');
-
-  document.getElementById('editPrecioTotal').value = lead.precio_total || '';
-  document.getElementById('editAnticipo').value = lead.anticipo || '';
-  document.getElementById('editVigencia').value = lead.vigencia || '';
-  document.getElementById('editIncluye').value = lead.incluye || '';
-  document.getElementById('copyFeedback').classList.add('hidden');
-
-  const paxSection = document.getElementById('modalPassengersSection');
-  const paxList = document.getElementById('modalPassengersList');
-  if (lead.pasajeros && lead.pasajeros.length > 0) {
-    paxList.innerHTML = lead.pasajeros.map((p, idx) =>
-      `<div class="passenger-item"><strong>${idx + 1}. [${escapeHtml(p.tipo)}]</strong> ${escapeHtml(p.nombre)} — ${escapeHtml(p.edad)} años</div>`
-    ).join('');
-    paxSection.classList.remove('hidden');
-  } else {
-    paxSection.classList.add('hidden');
-  }
-
-  document.getElementById('quoteModal').classList.remove('hidden');
-}
-
-function closeQuoteModal() {
-  document.getElementById('quoteModal').classList.add('hidden');
-}
-
-function setupQuoteEditorSubmit() {
-  document.getElementById('quoteEditorForm').addEventListener('submit', async (e) => {
+  document.getElementById('quoteBuilderForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const id = document.getElementById('editLeadId').value;
+    const pass = sessionStorage.getItem(ADMIN_CONFIG.sessionKey);
+    if (!pass) return;
+
     const btn = document.getElementById('saveQuoteBtn');
-    const feedback = document.getElementById('copyFeedback');
+    const feedback = document.getElementById('quoteSaveFeedback');
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
 
     const payload = {
       action: 'saveQuote',
-      password: sessionPassword,
-      id: id,
-      estatus: 'Cotizado',
-      precio_total: document.getElementById('editPrecioTotal').value.trim(),
-      anticipo: document.getElementById('editAnticipo').value.trim(),
-      vigencia: document.getElementById('editVigencia').value.trim(),
-      incluye: document.getElementById('editIncluye').value.trim()
+      password: pass,
+      id: document.getElementById('qLeadId').value,
+      precio_total: document.getElementById('qPrecioTotal').value.trim(),
+      anticipo: document.getElementById('qAnticipo').value.trim(),
+      incluye: document.getElementById('qIncluye').value.trim(),
+      vigencia: document.getElementById('qVigencia').value.trim(),
+      estatus: document.getElementById('qEstatus').value,
+      pagado: document.getElementById('qPagado').value.trim(),
+      notas_admin: document.getElementById('qNotasAdmin').value.trim(),
+      boletos_info: document.getElementById('qBoletosInfo').value.trim()
     };
-
-    btn.disabled = true;
-    btn.textContent = 'Guardando...';
 
     try {
       await fetch(getScriptUrl(), {
@@ -243,89 +94,367 @@ function setupQuoteEditorSubmit() {
         body: JSON.stringify(payload)
       });
 
-      const lead = allLeads.find(l => l.id === id);
-      if (lead) {
-        lead.estatus = 'Cotizado';
-        lead.precio_total = payload.precio_total;
-        lead.anticipo = payload.anticipo;
-        lead.vigencia = payload.vigencia;
-        lead.incluye = payload.incluye;
+      const idx = allLeads.findIndex(l => l.id === payload.id);
+      if (idx !== -1) {
+        Object.assign(allLeads[idx], {
+          precio_total: payload.precio_total,
+          anticipo: payload.anticipo,
+          incluye: payload.incluye,
+          vigencia: payload.vigencia,
+          estatus: payload.estatus,
+          pagado: payload.pagado,
+          notas_admin: payload.notas_admin,
+          boletos_info: payload.boletos_info
+        });
       }
 
-      updateStats();
-      renderTable();
-      feedback.textContent = '✅ Propuesta guardada en Google Sheets. Ya puedes copiar el link para enviarlo.';
+      updateKpis(allLeads);
+      applyFilters();
+      feedback.textContent = '✅ Expediente actualizado. Ya puedes copiar el link o enviarlo por WhatsApp.';
       feedback.classList.remove('hidden');
     } catch (err) {
-      alert('Error al guardar la propuesta.');
+      alert('Error al guardar el expediente.');
     } finally {
       btn.disabled = false;
-      btn.textContent = '💾 Guardar Propuesta y Marcar Cotizado';
+      btn.textContent = '💾 Guardar Expediente';
     }
   });
+});
+
+async function loadLeads(password, otp, isRefresh) {
+  const errorEl = document.getElementById('loginError');
+  const loginBtn = document.getElementById('loginBtn');
+  const loadingState = document.getElementById('loadingState');
+  const tableEl = document.getElementById('leadsTable');
+
+  errorEl.classList.add('hidden');
+  if (loginBtn) {
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Verificando 2FA...';
+  }
+  loadingState.classList.remove('hidden');
+  tableEl.classList.add('hidden');
+
+  try {
+    const url =
+      getScriptUrl() +
+      '?password=' + encodeURIComponent(password) +
+      '&otp=' + encodeURIComponent(otp) +
+      (isRefresh ? '&refresh=1' : '');
+
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (!data.ok) {
+      sessionStorage.removeItem(ADMIN_CONFIG.sessionKey);
+      document.getElementById('dashboardSection').classList.add('hidden');
+      document.getElementById('loginSection').classList.remove('hidden');
+      errorEl.textContent = data.error || 'Credenciales o código 2FA incorrectos.';
+      errorEl.classList.remove('hidden');
+      document.getElementById('adminTotpInput').value = '';
+      return;
+    }
+
+    sessionStorage.setItem(ADMIN_CONFIG.sessionKey, password);
+    showDashboard();
+    allLeads = data.leads || [];
+    updateKpis(allLeads);
+    applyFilters();
+  } catch (err) {
+    errorEl.textContent = 'No se pudo conectar con Google Sheets.';
+    errorEl.classList.remove('hidden');
+  } finally {
+    loadingState.classList.add('hidden');
+    if (loginBtn) {
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Verificar e Ingresar';
+    }
+  }
 }
 
-function copyQuoteLink(id) {
-  const url = getPublicQuoteUrl(id);
+function showDashboard() {
+  document.getElementById('loginSection').classList.add('hidden');
+  document.getElementById('dashboardSection').classList.remove('hidden');
+}
+
+function updateKpis(leads) {
+  document.getElementById('kpiTotal').textContent = leads.length;
+  document.getElementById('kpiNuevos').textContent = leads.filter(l => l.estatus === 'Nuevo').length;
+  document.getElementById('kpiCotizados').textContent = leads.filter(l => l.estatus === 'Cotizado' || l.estatus === 'Por Pagar Anticipo').length;
+  document.getElementById('kpiCerrados').textContent = leads.filter(l => ['Apartado', 'Liquidado', 'Boletos Enviados'].includes(l.estatus)).length;
+}
+
+function applyFilters() {
+  const term = document.getElementById('searchInput').value.toLowerCase().trim();
+  const origin = document.getElementById('originFilter').value;
+  const status = document.getElementById('statusFilter').value;
+
+  const filtered = allLeads.filter(l => {
+    const matchesOrigin = origin === 'Todos' || (l.origen || 'Web') === origin;
+    const matchesStatus = status === 'Todos' || l.estatus === status;
+    const matchesText =
+      !term ||
+      l.id.toLowerCase().includes(term) ||
+      l.nombre.toLowerCase().includes(term) ||
+      l.telefono.toLowerCase().includes(term) ||
+      l.parque.toLowerCase().includes(term);
+    return matchesOrigin && matchesStatus && matchesText;
+  });
+
+  renderTable(filtered);
+}
+
+function renderTable(leads) {
+  const tbody = document.getElementById('leadsTableBody');
+  const tableEl = document.getElementById('leadsTable');
+  const emptyState = document.getElementById('emptyState');
+
+  if (!leads.length) {
+    tableEl.classList.add('hidden');
+    emptyState.classList.remove('hidden');
+    return;
+  }
+
+  emptyState.classList.add('hidden');
+  tableEl.classList.remove('hidden');
+
+  const statusOptions = [
+    'Nuevo',
+    'Cotizado',
+    'Por Pagar Anticipo',
+    'Apartado',
+    'Liquidado',
+    'Boletos Enviados',
+    'Cancelado'
+  ];
+
+  tbody.innerHTML = leads.map(lead => {
+    const origen = lead.origen || 'Web';
+    const originClass = origen === 'Telegram' ? 'badge-telegram' : origen === 'Messenger' ? 'badge-messenger' : 'badge-web';
+    const statusClass = 'status-' + lead.estatus.replace(/\s+/g, '-');
+    const cleanPhone = lead.telefono.replace(/\D/g, '');
+    const waHref = cleanPhone.length >= 10
+      ? 'https' + '://' + 'wa' + '.me/' + (cleanPhone.length === 10 ? '521' + cleanPhone : cleanPhone)
+      : '#';
+
+    const paxCount = (lead.pasajeros && lead.pasajeros.length)
+      ? `<br><small style="color:#16a34a;font-weight:700;">🪪 ${lead.pasajeros.length} pax registrados</small>`
+      : '';
+
+    const noteBadge = lead.notas_admin
+      ? `<br><span class="admin-note-badge" title="${escapeHtml(lead.notas_admin)}">📝 Nota interna</span>`
+      : '';
+
+    const ticketsBadge = lead.boletos_info
+      ? `<br><small style="color:#1d4ed8;font-weight:700;">🎟️ Boletos cargados</small>`
+      : '';
+
+    const totalNum = parseMoney(lead.precio_total);
+    const pagadoNum = parseMoney(lead.pagado);
+    const saldoNum = Math.max(0, totalNum - pagadoNum);
+
+    const financeHtml = lead.precio_total
+      ? `<div class="finance-cell">
+           <div class="finance-total">Total: ${escapeHtml(lead.precio_total)}</div>
+           <div class="finance-paid">Pagado: ${escapeHtml(lead.pagado || '$0')}</div>
+           <div class="finance-balance ${saldoNum === 0 ? 'zero' : ''}">Saldo: ${formatMoney(saldoNum, lead.precio_total)}</div>
+         </div>`
+      : '<small style="color:#94a3b8;">Sin cotizar</small>';
+
+    const optionsHtml = statusOptions
+      .map(st => `<option value="${st}" ${lead.estatus === st ? 'selected' : ''}>${st}</option>`)
+      .join('');
+
+    const waBtnHtml = waHref !== '#'
+      ? `<a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn-icon btn-wa" title="Abrir WhatsApp">💬</a>`
+      : '';
+
+    return `
+      <tr>
+        <td>
+          <strong>${escapeHtml(lead.id)}</strong><br>
+          <span class="badge-origin ${originClass}">${escapeHtml(origen)}</span>
+          ${noteBadge}
+        </td>
+        <td>
+          <strong>${escapeHtml(lead.nombre)}</strong><br>
+          <small>${escapeHtml(lead.telefono)}</small>
+        </td>
+        <td>
+          <strong>${escapeHtml(lead.parque)}</strong><br>
+          <small>📅 ${escapeHtml(lead.fecha)} · 👥 ${lead.adultos} ad, ${lead.ninos} ni</small>
+          ${paxCount}${ticketsBadge}
+        </td>
+        <td>${financeHtml}</td>
+        <td>
+          <select class="status-select ${statusClass}" onchange="changeLeadStatus('${lead.id}', this.value)">
+            ${optionsHtml}
+          </select>
+        </td>
+        <td>
+          <div class="action-group">
+            <button type="button" onclick="openQuoteModal('${lead.id}')" class="btn-quote-action">✏️ Cotizar</button>
+            <button type="button" onclick="copyLeadLink('${lead.id}')" class="btn-icon" title="Copiar Link Cotización">🔗</button>
+            ${waBtnHtml}
+            <button type="button" onclick="deleteLead('${lead.id}')" class="btn-icon btn-del" title="Eliminar">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+function updateModalBalance() {
+  const totalStr = document.getElementById('qPrecioTotal').value;
+  const pagadoStr = document.getElementById('qPagado').value;
+  const pill = document.getElementById('qSaldoCalculado');
+
+  const total = parseMoney(totalStr);
+  const pagado = parseMoney(pagadoStr);
+
+  if (!total) {
+    pill.textContent = 'Por calcular';
+    pill.classList.remove('liquidado');
+    return;
+  }
+
+  const saldo = Math.max(0, total - pagado);
+  if (saldo === 0) {
+    pill.textContent = '✅ $0 (Liquidado)';
+    pill.classList.add('liquidado');
+  } else {
+    pill.textContent = formatMoney(saldo, totalStr);
+    pill.classList.remove('liquidado');
+  }
+}
+
+function openQuoteModal(leadId) {
+  const lead = allLeads.find(l => l.id === leadId);
+  if (!lead) return;
+
+  document.getElementById('qLeadId').value = lead.id;
+  document.getElementById('quoteModalFolio').textContent = `${lead.id} · ${lead.origen || 'Web'}`;
+  document.getElementById('quoteModalClient').textContent = `Expediente de ${lead.nombre}`;
+  document.getElementById('qClientSummary').innerHTML =
+    `<strong>Destino:</strong> ${escapeHtml(lead.parque)} | <strong>Fecha:</strong> ${escapeHtml(lead.fecha)} | ` +
+    `<strong>Viajeros:</strong> ${lead.adultos} adulto(s), ${lead.ninos} niño(s)<br>` +
+    `<strong>Notas iniciales del cliente:</strong> ${escapeHtml(lead.notas || 'Ninguna')}`;
+
+  document.getElementById('qPrecioTotal').value = lead.precio_total || '';
+  document.getElementById('qAnticipo').value = lead.anticipo || '';
+  document.getElementById('qIncluye').value = lead.incluye || '';
+  document.getElementById('qVigencia').value = lead.vigencia || '';
+  document.getElementById('qEstatus').value = lead.estatus === 'Nuevo' ? 'Cotizado' : lead.estatus;
+  document.getElementById('qPagado').value = lead.pagado || '';
+  document.getElementById('qNotasAdmin').value = lead.notas_admin || '';
+  document.getElementById('qBoletosInfo').value = lead.boletos_info || '';
+  document.getElementById('quoteSaveFeedback').classList.add('hidden');
+
+  updateModalBalance();
+
+  const paxBox = document.getElementById('qPassengersBox');
+  const paxList = document.getElementById('qPassengersList');
+  if (lead.pasajeros && lead.pasajeros.length) {
+    paxList.innerHTML = lead.pasajeros
+      .map(p => `<li><strong>${escapeHtml(p.tipo)}:</strong> ${escapeHtml(p.nombre)} (${escapeHtml(p.edad)} años)</li>`)
+      .join('');
+    paxBox.classList.remove('hidden');
+  } else {
+    paxBox.classList.add('hidden');
+  }
+
+  document.getElementById('copyQuoteLinkBtn').onclick = () => copyLeadLink(lead.id);
+  document.getElementById('sendQuoteWaBtn').onclick = () => sendQuoteByWhatsapp(lead);
+
+  document.getElementById('quoteModal').classList.remove('hidden');
+}
+
+function closeQuoteModal() {
+  document.getElementById('quoteModal').classList.add('hidden');
+}
+
+function copyLeadLink(leadId) {
+  const url = getPublicQuoteUrl(leadId);
   navigator.clipboard.writeText(url).then(() => {
-    alert('Link copiado al portapapeles:\n' + url);
+    alert('✅ Enlace copiado al portapapeles:\n' + url);
   });
 }
 
-function copyQuoteLinkFromModal() {
-  const id = document.getElementById('editLeadId').value;
-  const url = getPublicQuoteUrl(id);
-  navigator.clipboard.writeText(url).then(() => {
-    const feedback = document.getElementById('copyFeedback');
-    feedback.textContent = '🔗 Enlace copiado: ' + url;
-    feedback.classList.remove('hidden');
-  });
+function sendQuoteByWhatsapp(lead) {
+  const cleanPhone = lead.telefono.replace(/\D/g, '');
+  if (cleanPhone.length < 10) {
+    alert('Este prospecto no tiene un número de teléfono válido. Copia el enlace con el botón 🔗 y pégalo en su chat de Telegram o Messenger.');
+    return;
+  }
+  const waPhone = cleanPhone.length === 10 ? '521' + cleanPhone : cleanPhone;
+  const link = getPublicQuoteUrl(lead.id);
+  const currentStatus = document.getElementById('qEstatus').value;
+
+  const text = currentStatus === 'Boletos Enviados'
+    ? `¡Hola *${lead.nombre}*! 🎟️✨\n\nTus *Boletos Oficiales* para *${lead.parque}* (${lead.fecha}) ya están listos.\n\nDescárgalos y consulta tus códigos de vinculación aquí:\n${link}`
+    : `¡Hola *${lead.nombre}*! ✨\n\nYa tenemos lista tu propuesta personalizada de *MagicPass Travel* para *${lead.parque}* (${lead.fecha}).\n\nRevisa el desglose completo, saldo y aparta tu lugar aquí:\n${link}`;
+
+  const waUrl = 'https' + '://' + 'wa' + '.me/' + waPhone + '?text=' + encodeURIComponent(text);
+  window.open(waUrl, '_blank');
 }
 
-async function changeStatus(id, newStatus) {
-  const lead = allLeads.find(l => l.id === id);
-  if (lead) lead.estatus = newStatus;
-  updateStats();
-  renderTable();
+async function changeLeadStatus(id, newStatus) {
+  const pass = sessionStorage.getItem(ADMIN_CONFIG.sessionKey);
+  if (!pass) return;
 
-  await fetch(getScriptUrl(), {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'updateStatus', password: sessionPassword, id: id, estatus: newStatus })
-  });
+  try {
+    await fetch(getScriptUrl(), {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'updateStatus', password: pass, id: id, estatus: newStatus })
+    });
+    const lead = allLeads.find(l => l.id === id);
+    if (lead) lead.estatus = newStatus;
+    updateKpis(allLeads);
+    applyFilters();
+  } catch (err) {
+    alert('Error al actualizar el estatus.');
+  }
 }
 
-async function deleteLeadARCO(id, nombre) {
-  if (!confirm(`¿Eliminar permanentemente el registro de "${nombre}" (Derechos ARCO)?`)) return;
-  allLeads = allLeads.filter(l => l.id !== id);
-  updateStats();
-  renderTable();
+async function deleteLead(id) {
+  if (!confirm('¿Seguro que deseas eliminar permanentemente esta solicitud?')) return;
+  const pass = sessionStorage.getItem(ADMIN_CONFIG.sessionKey);
+  if (!pass) return;
 
-  await fetch(getScriptUrl(), {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'deleteLead', password: sessionPassword, id: id })
-  });
+  try {
+    await fetch(getScriptUrl(), {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'deleteLead', password: pass, id: id })
+    });
+    allLeads = allLeads.filter(l => l.id !== id);
+    updateKpis(allLeads);
+    applyFilters();
+  } catch (err) {
+    alert('No se pudo eliminar el registro.');
+  }
 }
 
-function exportToCSV() {
-  if (allLeads.length === 0) return alert('No hay leads para exportar.');
-  const headers = ['ID', 'Fecha', 'Origen', 'Nombre', 'Telefono', 'Parque', 'Servicio', 'Fecha Tentativa', 'Adultos', 'Ninos', 'Precio Total', 'Anticipo', 'Estatus'];
+function exportLeadsToCsv() {
+  if (!allLeads.length) return;
+  const headers = ['ID', 'Origen', 'Fecha Registro', 'Nombre', 'Telefono', 'Parque', 'Fecha Viaje', 'Adultos', 'Ninos', 'Estatus', 'Precio Total', 'Pagado', 'Anticipo', 'Notas Admin'];
   const rows = allLeads.map(l => [
-    l.id, l.created_at, l.origen || 'Web', l.nombre, l.telefono, l.parque, l.servicio,
-    l.fecha, l.adultos, l.ninos, l.precio_total, l.anticipo, l.estatus
-  ].map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(','));
-
-  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    l.id, l.origen || 'Web', l.created_at, l.nombre, l.telefono, l.parque,
+    l.fecha, l.adultos, l.ninos, l.estatus, l.precio_total, l.pagado, l.anticipo, l.notas_admin
+  ]);
+  const csvContent =
+    'data:text/csv;charset=utf-8,\uFEFF' +
+    [headers, ...rows].map(e => e.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'MagicPass_Leads_' + new Date().toISOString().slice(0, 10) + '.csv';
+  link.setAttribute('href', encodeURI(csvContent));
+  link.setAttribute('download', `magicpass_leads_${new Date().toISOString().slice(0, 10)}.csv`);
+  document.body.appendChild(link);
   link.click();
+  document.body.removeChild(link);
 }
 
 function escapeHtml(str) {
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(str).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '&quot;');
 }
