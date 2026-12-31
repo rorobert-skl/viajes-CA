@@ -271,9 +271,9 @@ function renderTable(leads) {
 async function changeLeadStatus(id, newStatus) {
   const password = sessionStorage.getItem(SESSION_KEY);
   try {
-    const res = await fetch(SCRIPT_URL, {
+        const res = await fetch(SCRIPT_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'updateStatus', password, id, estatus: newStatus })
     });
     const data = await res.json();
@@ -294,9 +294,9 @@ async function deleteLead(id) {
   if (!confirm(`¿Seguro que deseas eliminar la solicitud ${id}? Esta acción no se puede deshacer.`)) return;
   const password = sessionStorage.getItem(SESSION_KEY);
   try {
-    const res = await fetch(SCRIPT_URL, {
+        const res = await fetch(SCRIPT_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'deleteLead', password, id })
     });
     const data = await res.json();
@@ -428,7 +428,7 @@ async function saveQuote(sendWhatsApp) {
   try {
     const res = await fetch(SCRIPT_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
     const data = await res.json();
@@ -436,10 +436,15 @@ async function saveQuote(sendWhatsApp) {
       alert('Error al guardar: ' + (data.error || 'Desconocido'));
       return false;
     }
+    const data = await res.json();
+    if (!data.ok) {
+      alert('Error al guardar: ' + (data.error || 'Desconocido'));
+      return false;
+    }
 
-    await fetch(SCRIPT_URL, {
+     await fetch(SCRIPT_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'savePassengers', id, pasajeros: pasajerosList })
     });
 
