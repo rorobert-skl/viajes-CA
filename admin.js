@@ -30,6 +30,12 @@ function formatMoney(num, referenceStr) {
   return '$' + num.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + suffix;
 }
 
+function formatCleanDate(dateStr) {
+  if (!dateStr) return 'Por definir';
+  const match = String(dateStr).match(/^[A-Za-z]{3}\s+([A-Za-z]{3}\s+\d{1,2}\s+\d{4})/);
+  return match ? match[1] : String(dateStr);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   const savedPass = sessionStorage.getItem(ADMIN_CONFIG.sessionKey);
   if (savedPass) {
@@ -238,6 +244,11 @@ function renderTable(leads) {
       ? 'https' + '://' + 'wa' + '.me/' + (cleanPhone.length === 10 ? '521' + cleanPhone : cleanPhone)
       : '#';
 
+    const cleanNotas = (lead.notas || '').replace(/\|\s*ChatID:.*$/i, '').trim();
+    const clientNotesHtml = cleanNotas
+      ? `<br><small style="color:#475569;">📝 ${escapeHtml(cleanNotas)}</small>`
+      : '';
+
     const paxCount = (lead.pasajeros && lead.pasajeros.length)
       ? `<br><small style="color:#16a34a;font-weight:700;">🪪 ${lead.pasajeros.length} pax registrados</small>`
       : '';
@@ -283,8 +294,8 @@ function renderTable(leads) {
         </td>
         <td>
           <strong>${escapeHtml(lead.parque)}</strong><br>
-          <small>📅 ${escapeHtml(lead.fecha)} · 👥 ${lead.adultos} ad, ${lead.ninos} ni</small>
-          ${paxCount}${ticketsBadge}
+          <small>📅 ${escapeHtml(formatCleanDate(lead.fecha))} · 👥 ${lead.adultos} ad, ${lead.ninos} ni</small>
+          ${clientNotesHtml}${paxCount}${ticketsBadge}
         </td>
         <td>${financeHtml}</td>
         <td>
@@ -304,6 +315,8 @@ function renderTable(leads) {
     `;
   }).join('');
 }
+
+
 function updateModalBalance() {
   const totalStr = document.getElementById('qPrecioTotal').value;
   const pagadoStr = document.getElementById('qPagado').value;
