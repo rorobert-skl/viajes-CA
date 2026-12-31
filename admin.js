@@ -456,13 +456,20 @@ async function saveQuote(sendWhatsApp) {
       }
       const waPhone = cleanPhone.length === 10 ? '521' + cleanPhone : cleanPhone;
       const quoteUrl = getPublicQuoteUrl(lead.id);
-      const msg =
-        `✨ ¡Hola ${lead.nombre}! Tu cotización oficial de MagicPass Travel está lista.\n\n` +
-        `📋 Folio: ${lead.id}\n` +
-        `🎢 Destino: ${lead.parque}\n` +
-        `📅 Fecha: ${formatCleanDate(lead.fecha)}\n` +
-        `💰 Total: ${payload.precio_total || 'Por confirmar'}\n\n` +
-        `Revisa el desglose completo, registra tus pasajeros y descarga tus pases aquí:\n${quoteUrl}`;
+      const esEntregaBoletos = payload.estatus === 'Boletos Enviados' || (payload.estatus === 'Liquidado' && payload.boletos_info);
+
+      const msg = esEntregaBoletos
+        ? `🎟️ ¡Hola ${lead.nombre}! Tus boletos oficiales de MagicPass Travel ya están listos para descargar.\n\n` +
+          `📋 Folio: ${lead.id}\n` +
+          `🎢 Destino: ${lead.parque}\n` +
+          `📅 Fecha: ${formatCleanDate(lead.fecha)}\n\n` +
+          `Ingresa a tu pase digital para ver tus códigos y descargar tus boletos aquí:\n${quoteUrl}`
+        : `✨ ¡Hola ${lead.nombre}! Tu cotización oficial de MagicPass Travel está lista.\n\n` +
+          `📋 Folio: ${lead.id}\n` +
+          `🎢 Destino: ${lead.parque}\n` +
+          `📅 Fecha: ${formatCleanDate(lead.fecha)}\n` +
+          `💰 Total: ${payload.precio_total || 'Por confirmar'}\n\n` +
+          `Revisa el desglose completo, registra tus pasajeros y descarga tus pases aquí:\n${quoteUrl}`;
 
       const waUrl = 'https://' + 'wa.' + 'me/' + waPhone + '?text=' + encodeURIComponent(msg);
       window.open(waUrl, '_blank');
@@ -489,6 +496,9 @@ async function saveAndSendToChat() {
 
   const chatId = matchChat[1];
   const canal = (lead.origen || '').toLowerCase();
+  const estatusSeleccionado = document.getElementById('modalStatus').value;
+  const boletosCargados = document.getElementById('modalTicketsInfo').value.trim();
+  const total = document.getElementById('modalTotal').value.trim() || 'Por confirmar';
   const btn = document.getElementById('btnSendChatQuote');
   const textoOriginal = btn ? btn.textContent : '';
 
@@ -502,14 +512,20 @@ async function saveAndSendToChat() {
     if (!saved) return;
 
     const quoteUrl = getPublicQuoteUrl(lead.id);
-    const total = document.getElementById('modalTotal').value.trim() || 'Por confirmar';
-    const mensajeChat =
-      `✨ ¡Hola ${lead.nombre}! Tu propuesta oficial de MagicPass Travel ya está lista.\n\n` +
-      `📋 Folio: ${lead.id}\n` +
-      `🎢 Destino: ${lead.parque}\n` +
-      `📅 Fecha: ${formatCleanDate(lead.fecha)}\n` +
-      `💰 Total: ${total}\n\n` +
-      `Toca el botón de abajo para revisar todos los detalles, registrar pasajeros y descargar tus pases:`;
+    const esEntregaBoletos = estatusSeleccionado === 'Boletos Enviados' || (estatusSeleccionado === 'Liquidado' && boletosCargados);
+
+    const mensajeChat = esEntregaBoletos
+      ? `🎟️ ¡Hola ${lead.nombre}! Tus boletos oficiales de MagicPass Travel ya están listos para descargar.\n\n` +
+        `📋 Folio: ${lead.id}\n` +
+        `🎢 Destino: ${lead.parque}\n` +
+        `📅 Fecha: ${formatCleanDate(lead.fecha)}\n\n` +
+        `Toca el botón de abajo para abrir tu pase digital y descargar tus boletos:`
+      : `✨ ¡Hola ${lead.nombre}! Tu propuesta oficial de MagicPass Travel ya está lista.\n\n` +
+        `📋 Folio: ${lead.id}\n` +
+        `🎢 Destino: ${lead.parque}\n` +
+        `📅 Fecha: ${formatCleanDate(lead.fecha)}\n` +
+        `💰 Total: ${total}\n\n` +
+        `Toca el botón de abajo para revisar todos los detalles, registrar pasajeros y descargar tus pases:`;
 
     const resChat = await fetch(WORKER_HOST, {
       method: 'POST',
@@ -525,7 +541,10 @@ async function saveAndSendToChat() {
 
     const chatResult = await resChat.json();
     if (chatResult.ok) {
-      alert('✅ Cotización guardada y enviada directo al ' + lead.origen + ' del cliente.');
+      alert(
+        (esEntregaBoletos ? '🎟️ Boletos guardados y enviados' : '✅ Cotización guardada y enviada') +
+        ' directo al ' + lead.origen + ' del cliente.'
+      );
     } else {
       alert('⚠️ Se guardó en Sheets, pero hubo un error al enviar al chat: ' + (chatResult.error || 'Error desconocido'));
     }
