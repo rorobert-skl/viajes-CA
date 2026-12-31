@@ -16,9 +16,10 @@ function getScriptUrl() {
 }
 
 function getPublicQuoteUrl(leadId) {
-  const base = window.location.href.split('?')[0].replace(/admin\.html$/i, '');
+  const base = window.location.href.split('?')[0].replace(/admin(\.html)?\/?$/i, '');
   return base + 'cotizacion.html?id=' + encodeURIComponent(leadId);
 }
+
 
 function parseMoney(str) {
   const cleaned = String(str || '').replace(/[^0-9.]/g, '');
