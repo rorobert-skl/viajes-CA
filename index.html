@@ -60,6 +60,74 @@
         <span class="trust-icon">🎟️</span>
         <div>
           <strong>Boletos 100% Oficiales</strong>
+          <small>Vinculación directa en app Disney / Universal</small>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon">🚐</span>
+        <div>
+          <strong>Salidas Tijuana y San Ysidro</strong>
+          <small>Traslados redondos cómodos y puntuales</small>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon">💳</span>
+        <div>
+          <strong>Aparta con Anticipo</strong>
+          <small>Congela tu tarifa y liquida antes de viajar</small>
+        </div>
+      </div>
+      <div class="trust-item">
+        <span class="trust-icon">🤝</span>
+        <div>
+          <strong>Atención Humana 1 a 1</strong>
+          <small>Soporte antes, durante y después de tu cruce</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CÓMO FUNCIONA (4 PASOS) -->
+  <section class="section how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Proceso Simple y Transparente</span>
+        <h2>¿Cómo funciona tu reservación?</h2>
+        <p>De tu primera cotización hasta cruzar la entrada del parque en 4 pasos claros.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h3>Cotiza en 1 minuto</h3>
+          <p>Llena nuestro formulario web o chatea con nuestro Asistente IA 24/7 en Telegram.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h3>Recibe tu propuesta web</h3>
+          <p>Te enviamos un enlace interactivo con desglose de precios, qué incluye y vigencia.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h3>Aparta con poco</h3>
+          <p>Acepta tu propuesta en línea con un clic, realiza tu anticipo y registra tus pasajeros.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">4</span>
+          <h3>Cruza y disfruta</h3>
+          <p>Recibe tus códigos oficiales listos para vincular en tu celular y disfruta sin filas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- BARRA DE CONFIANZA -->
+  <section class="trust-bar">
+    <div class="container trust-grid">
+      <div class="trust-item">
+        <span class="trust-icon">🎟️</span>
+        <div>
+          <strong>Boletos 100% Oficiales</strong>
           <span>Directos en tu app oficial</span>
         </div>
       </div>
@@ -326,11 +394,33 @@
     </div>
   </div>
 
-  <!-- BOTÓN FLOTANTE DE WHATSAPP -->
-  <button type="button" id="floatingWaBtn" class="wa-float" aria-label="Chatear por WhatsApp">
-    <span class="wa-icon-emoji">💬</span>
-    <span class="wa-tooltip">¿Dudas? ¡Cotiza aquí!</span>
-  </button>
+    <!-- WIDGET FLOTANTE OMNICANAL (TELEGRAM + WHATSAPP) -->
+  <div class="omni-float-wrap">
+    <div id="omniChatMenu" class="omni-menu hidden">
+      <div class="omni-menu-header">
+        <strong>✨ MagicPass Travel</strong>
+        <small>Elige cómo prefieres cotizar</small>
+      </div>
+      <a id="omniTelegramLink" href="#" target="_blank" rel="noopener noreferrer" class="omni-option omni-tg">
+        <span class="omni-opt-icon">✈️</span>
+        <div>
+          <strong>Asistente IA en Telegram</strong>
+          <small>Respuesta inmediata 24/7 y precios al instante</small>
+        </div>
+      </a>
+      <a id="omniWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="omni-option omni-wa">
+        <span class="omni-opt-icon">💬</span>
+        <div>
+          <strong>Asesor por WhatsApp</strong>
+          <small>Atención personalizada para cerrar tu viaje</small>
+        </div>
+      </a>
+    </div>
+    <button type="button" onclick="toggleOmniMenu()" class="omni-trigger">
+      💬 ¿Dudas? ¡Cotiza aquí!
+    </button>
+  </div>
+
 
   <script src="productos.js"></script>
   <script src="app.js"></script>

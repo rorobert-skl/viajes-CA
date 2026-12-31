@@ -987,3 +987,45 @@ body {
   .wa-float { bottom: 18px; right: 18px; padding: 14px; }
   .wa-tooltip { display: none; }
 }
+
+
+/* ==========================================
+   BARRA DE CONFIANZA, 4 PASOS Y WIDGET OMNICANAL
+   ========================================== */
+.trust-bar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 22px 0; }
+.trust-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.trust-item { display: flex; align-items: center; gap: 12px; }
+.trust-icon { font-size: 1.65rem; background: #eff6ff; width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.trust-item strong { display: block; font-size: 0.9rem; color: #0f172a; line-height: 1.2; }
+.trust-item small { font-size: 0.78rem; color: #64748b; }
+
+.how-it-works { background: #f8fafc; }
+.steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.step-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 24px 20px; position: relative; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03); }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #1d4ed8; color: #fff; font-weight: 800; font-size: 0.95rem; margin-bottom: 12px; }
+.step-card h3 { font-size: 1.05rem; margin-bottom: 6px; color: #0f172a; }
+.step-card p { font-size: 0.88rem; color: #475569; }
+
+/* Widget Flotante Omnicanal */
+.omni-float-wrap { position: fixed; right: 20px; bottom: 20px; z-index: 950; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.omni-trigger { background: #1d4ed8; color: #fff; border: none; padding: 14px 20px; border-radius: 999px; font-weight: 800; font-size: 0.95rem; box-shadow: 0 10px 25px rgba(29, 78, 216, 0.35); cursor: pointer; transition: transform 0.2s; }
+.omni-trigger:hover { transform: translateY(-2px); background: #1e3a8a; }
+.omni-menu { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; width: 295px; overflow: hidden; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18); }
+.omni-menu-header { background: #0f172a; color: #fff; padding: 14px 16px; }
+.omni-menu-header strong { display: block; font-size: 0.95rem; }
+.omni-menu-header small { color: #cbd5e1; font-size: 0.78rem; }
+.omni-option { display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-decoration: none; color: #0f172a; border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+.omni-option:last-child { border-bottom: none; }
+.omni-option:hover { background: #f8fafc; }
+.omni-opt-icon { font-size: 1.4rem; }
+.omni-option strong { display: block; font-size: 0.88rem; }
+.omni-option small { display: block; font-size: 0.76rem; color: #64748b; }
+
+@media (max-width: 900px) {
+  .trust-grid, .steps-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 540px) {
+  .trust-grid, .steps-grid { grid-template-columns: 1fr; }
+}
+
+

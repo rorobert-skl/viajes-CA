@@ -13,8 +13,8 @@
     <div class="login-card">
       <div class="login-logo">✨ MagicPass<span>Travel</span></div>
       <h1>Panel de Cotizaciones</h1>
-      <p>Ingresa tu contraseña de administrador para gestionar leads y solicitudes ARCO.</p>
-            <form id="loginForm">
+      <p>Ingresa tu contraseña de administrador y código 2FA.</p>
+      <form id="loginForm">
         <div class="form-group">
           <label for="adminPass">Contraseña</label>
           <input type="password" id="adminPass" required placeholder="••••••••••••" class="form-input" />
@@ -30,7 +30,7 @@
     </div>
   </div>
 
-  <!-- DASHBOARD PRINCIPAL (OCULTO HASTA INICIAR SESIÓN) -->
+  <!-- DASHBOARD PRINCIPAL -->
   <div id="dashboardScreen" class="hidden">
     <header class="admin-header">
       <div class="container header-flex">
@@ -39,7 +39,7 @@
         </div>
         <div class="header-actions">
           <button type="button" onclick="loadLeads()" class="btn btn-outline btn-sm">↻ Actualizar</button>
-          <button type="button" onclick="exportToCSV()" class="btn btn-success btn-sm">⬇ Exportar CSV / Excel</button>
+          <button type="button" onclick="exportToCSV()" class="btn btn-success btn-sm">⬇ Exportar CSV</button>
           <button type="button" onclick="logoutAdmin()" class="btn btn-danger-outline btn-sm">Salir</button>
         </div>
       </div>
@@ -68,7 +68,13 @@
 
       <!-- FILTROS Y BUSCADOR -->
       <div class="toolbar">
-        <input type="text" id="searchInput" placeholder="Buscar por nombre, teléfono o parque..." class="form-input search-input" />
+        <input type="text" id="searchInput" placeholder="Buscar por nombre, folio, teléfono o parque..." class="form-input search-input" />
+        <select id="originFilter" class="form-input filter-select">
+          <option value="all">Todos los canales</option>
+          <option value="Web">🌐 Web</option>
+          <option value="Telegram">✈️ Telegram</option>
+          <option value="Messenger">💬 Messenger</option>
+        </select>
         <select id="statusFilter" class="form-input filter-select">
           <option value="all">Todos los estatus</option>
           <option value="Nuevo">Nuevo</option>
@@ -83,11 +89,11 @@
         <table class="leads-table">
           <thead>
             <tr>
-              <th>Fecha</th>
+              <th>Fecha / Canal</th>
               <th>Cliente</th>
               <th>Destino / Servicio</th>
-              <th>Viaje y Personas</th>
-              <th>Notas</th>
+              <th>Viaje y Pasajeros</th>
+              <th>Propuesta</th>
               <th>Estatus</th>
               <th>Acciones</th>
             </tr>
@@ -98,6 +104,55 @@
         </table>
       </div>
     </main>
+  </div>
+
+  <!-- MODAL EDITOR DE PROPUESTA INTERACTIVA Y PASAJEROS -->
+  <div id="quoteModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Armar Propuesta Interactiva</h3>
+        <button type="button" onclick="closeQuoteModal()" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="modalClientInfo" class="modal-subtitle"></p>
+
+        <form id="quoteEditorForm">
+          <input type="hidden" id="editLeadId" />
+          <div class="modal-grid-2">
+            <div class="form-group">
+              <label for="editPrecioTotal">Precio Total (ej. $14,500 MXN o $780 USD)</label>
+              <input type="text" id="editPrecioTotal" required placeholder="$14,500 MXN" class="form-input" />
+            </div>
+            <div class="form-group">
+              <label for="editAnticipo">Anticipo para Apartar</label>
+              <input type="text" id="editAnticipo" required placeholder="$3,500 MXN" class="form-input" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="editVigencia">Vigencia de esta tarifa</label>
+            <input type="text" id="editVigencia" placeholder="Válido hasta el viernes 8:00 PM o agotar disponibilidad" class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label for="editIncluye">¿Qué incluye la propuesta? (una línea por beneficio)</label>
+            <textarea id="editIncluye" rows="4" required placeholder="• 2 Entradas 1-Day Park Hopper Disneyland&#10;• 1 Noche Hotel Anaheim (caminando al parque)&#10;• Transporte redondo desde Tijuana / San Ysidro" class="form-input"></textarea>
+          </div>
+
+          <div class="modal-actions">
+            <button type="submit" id="saveQuoteBtn" class="btn btn-primary">💾 Guardar Propuesta y Marcar Cotizado</button>
+            <button type="button" onclick="copyQuoteLinkFromModal()" class="btn btn-success">🔗 Copiar Link para Cliente</button>
+          </div>
+          <p id="copyFeedback" class="copy-feedback hidden"></p>
+        </form>
+
+        <!-- LISTA DE PASAJEROS REGISTRADOS POR EL CLIENTE -->
+        <div id="modalPassengersSection" class="passengers-box hidden">
+          <h4>🪪 Pasajeros Registrados por el Cliente</h4>
+          <div id="modalPassengersList"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="admin.js"></script>

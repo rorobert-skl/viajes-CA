@@ -6,6 +6,7 @@
 // ==========================================
 const CONFIG = {
   whatsappNumber: '5216646660011',
+  telegramBotUsername: 'Manejo_apps_skl_bot', // Ej. 'MagicPassTravelBot' (sin @)
   webhookProtocol: 'https' + '://',
   webhookHost: 'script.google.com/macros/s/AKfycbxWP6DHFf32lG9ytEU0LxssuEez7hrxBiUjY8XormeEgXv1OBqF2cSSwbitY_x0-gmHkg/exec'
 };
@@ -26,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupFilterListeners();
   setupFormSubmit();
   setupFloatingWhatsApp();
+  setupOmnichannelAndHash();
 });
 
 // Helper para construir URL de WhatsApp concatenada
@@ -257,6 +259,7 @@ function setupFormSubmit() {
     const privacidadCheck = document.getElementById('aceptoPrivacidad');
 
     const leadData = {
+      origen: 'Web',
       nombre: document.getElementById('nombre').value.trim(),
       telefono: document.getElementById('telefono').value.trim(),
       parque: document.getElementById('parque').value,
@@ -410,3 +413,40 @@ function solicitarBajaArco() {
   const msg = 'Hola, solicito ejercer mis Derechos ARCO para la *BAJA / ELIMINACIÓN* de mis datos personales de su base de datos de cotizaciones.';
   window.open(buildWhatsAppUrl(msg), '_blank');
 }
+
+// ==========================================
+// WIDGET OMNICANAL + APERTURA AUTOMÁTICA DE #PRIVACIDAD (META)
+// ==========================================
+function toggleOmniMenu() {
+  const menu = document.getElementById('omniChatMenu');
+  if (menu) menu.classList.toggle('hidden');
+}
+
+function setupOmnichannelAndHash() {
+  const tgLink = document.getElementById('omniTelegramLink');
+  const waLink = document.getElementById('omniWhatsappLink');
+
+  if (tgLink && CONFIG.telegramBotUsername) {
+    tgLink.href = 'https' + '://' + 't' + '.me/' + CONFIG.telegramBotUsername.replace(/^@/, '');
+  }
+  if (waLink) {
+    const msg = '¡Hola MagicPass Travel! 👋 Me gustaría información para cotizar un viaje.';
+    waLink.href = 'https' + '://' + 'wa' + '.me/' + CONFIG.whatsappNumber + '?text=' + encodeURIComponent(msg);
+  }
+
+  // Detectar #privacidad, #terminos o #arco en la URL (requisito Meta for Developers)
+  const checkLegalHash = () => {
+    const hash = window.location.hash.toLowerCase();
+    if (hash === '#privacidad' && typeof openLegalModal === 'function') {
+      openLegalModal('privacidad');
+    } else if (hash === '#terminos' && typeof openLegalModal === 'function') {
+      openLegalModal('terminos');
+    } else if (hash === '#arco' && typeof openLegalModal === 'function') {
+      openLegalModal('arco');
+    }
+  };
+
+  checkLegalHash();
+  window.addEventListener('hashchange', checkLegalHash);
+}
+

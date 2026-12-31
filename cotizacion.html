@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tu Propuesta de Viaje | MagicPass Travel</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { background: #f1f5f9; }
+    .quote-shell { max-width: 820px; margin: 32px auto 64px; padding: 0 16px; }
+    .quote-card { background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08); border: 1px solid #e2e8f0; }
+    .quote-banner { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 32px 28px; }
+    .quote-folio { display: inline-block; background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.4); padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; margin-bottom: 10px; }
+    .quote-banner h1 { font-size: 1.75rem; margin-bottom: 6px; line-height: 1.25; }
+    .quote-banner p { color: #cbd5e1; font-size: 0.95rem; }
+    .quote-body { padding: 28px; }
+    .trip-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+    .meta-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; }
+    .meta-box span { display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748b; }
+    .meta-box strong { font-size: 0.98rem; color: #0f172a; }
+    .includes-box { background: #f8fafc; border-radius: 16px; padding: 20px; border: 1px solid #e2e8f0; margin-bottom: 24px; }
+    .includes-box h3 { font-size: 1.05rem; margin-bottom: 12px; color: #0f172a; }
+    .includes-list { list-style: none; display: grid; gap: 8px; }
+    .includes-list li { position: relative; padding-left: 22px; font-size: 0.94rem; color: #334155; }
+    .includes-list li::before { content: "✓"; position: absolute; left: 0; color: #16a34a; font-weight: 800; }
+    .pricing-box { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: #eff6ff; border: 2px solid #bfdbfe; border-radius: 18px; padding: 20px; margin-bottom: 22px; }
+    .price-item span { display: block; font-size: 0.8rem; font-weight: 700; color: #1e40af; text-transform: uppercase; }
+    .price-item strong { font-size: 1.65rem; font-weight: 800; color: #0f172a; }
+    .price-item.deposit strong { color: #1d4ed8; }
+    .validity-note { font-size: 0.84rem; color: #92400e; background: #fef3c7; padding: 10px 14px; border-radius: 10px; margin-bottom: 22px; font-weight: 600; }
+    .status-banner-apartado { background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 16px 20px; border-radius: 14px; margin-bottom: 24px; font-weight: 700; }
+    .pax-section { border-top: 2px dashed #cbd5e1; padding-top: 24px; margin-top: 24px; }
+    .pax-section h3 { font-size: 1.15rem; margin-bottom: 6px; }
+    .pax-section p { font-size: 0.88rem; color: #475569; margin-bottom: 16px; }
+    .pax-row { display: grid; grid-template-columns: 110px 1fr 90px; gap: 10px; margin-bottom: 10px; align-items: center; }
+    .pax-tag { background: #e2e8f0; color: #0f172a; font-weight: 800; font-size: 0.8rem; padding: 10px; border-radius: 10px; text-align: center; }
+    .state-center { text-align: center; padding: 60px 24px; }
+    @media (max-width: 640px) {
+      .trip-meta-grid, .pricing-box { grid-template-columns: 1fr; }
+      .pax-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="index.html" class="logo">✨ MagicPass<span>Travel</span></a>
+      <a href="index.html" class="btn btn-outline-primary btn-sm">Ir al inicio</a>
+    </div>
+  </header>
+
+  <main class="quote-shell">
+    <!-- ESTADO DE CARGA -->
+    <div id="loadingBox" class="quote-card state-center">
+      <h2>Cargando tu propuesta personalizada...</h2>
+      <p style="color:#64748b;margin-top:8px;">Un momento por favor.</p>
+    </div>
+
+    <!-- ESTADO DE ERROR / FOLIO NO ENCONTRADO -->
+    <div id="errorBox" class="quote-card state-center hidden">
+      <h2>No encontramos esta cotización</h2>
+      <p style="color:#64748b;margin:10px 0 20px;">Verifica que el enlace esté completo o solicita una nueva cotización con un asesor.</p>
+      <a href="index.html#cotizar" class="btn btn-primary">Solicitar nueva cotización</a>
+    </div>
+
+    <!-- CONTENIDO DE LA COTIZACIÓN -->
+    <div id="quoteContainer" class="quote-card hidden">
+      <div class="quote-banner">
+        <span id="qFolio" class="quote-folio">FOLIO</span>
+        <h1 id="qDestino">Propuesta de Viaje</h1>
+        <p id="qSaludo">Preparada especialmente para ti por MagicPass Travel</p>
+      </div>
+
+      <div class="quote-body">
+        <div class="trip-meta-grid">
+          <div class="meta-box">
+            <span>Fecha Tentativa</span>
+            <strong id="qFecha">-</strong>
+          </div>
+          <div class="meta-box">
+            <span>Servicio</span>
+            <strong id="qServicio">-</strong>
+          </div>
+          <div class="meta-box">
+            <span>Viajeros</span>
+            <strong id="qViajeros">-</strong>
+          </div>
+        </div>
+
+        <!-- SI AÚN NO TIENE PRECIO CAPTURADO -->
+        <div id="pendingQuoteBox" class="validity-note hidden">
+          ⏳ Tu asesor está terminando de calcular las tarifas oficiales para tu fecha. En cuanto quede lista, aquí verás el desglose completo.
+        </div>
+
+        <!-- DESGLOSE DE PRECIOS E INCLUYE -->
+        <div id="pricedQuoteBox" class="hidden">
+          <div class="includes-box">
+            <h3>✨ ¿Qué incluye tu propuesta?</h3>
+            <ul id="qIncluyeList" class="includes-list"></ul>
+          </div>
+
+          <div class="pricing-box">
+            <div class="price-item">
+              <span>Inversión Total del Viaje</span>
+              <strong id="qPrecioTotal">$0</strong>
+            </div>
+            <div class="price-item deposit">
+              <span>Aparta hoy con solo</span>
+              <strong id="qAnticipo">$0</strong>
+            </div>
+          </div>
+
+          <div id="qVigenciaBox" class="validity-note hidden"></div>
+        </div>
+
+        <!-- BOTÓN DE ACEPTAR PROPUESTA (CUANDO ESTATUS ES NUEVO O COTIZADO) -->
+        <div id="acceptActionBox" class="hidden">
+          <button type="button" id="acceptQuoteBtn" onclick="acceptProposal()" class="btn btn-primary btn-block" style="font-size:1.05rem;padding:16px;">
+            ✅ Aceptar Propuesta y Apartar por WhatsApp
+          </button>
+          <p style="text-align:center;font-size:0.8rem;color:#64748b;margin-top:8px;">
+            Al aceptar, reservaremos tu lugar y te enviaremos los datos para realizar tu anticipo.
+          </p>
+        </div>
+
+        <!-- BANNER Y FORMULARIO DE PASAJEROS (CUANDO ESTATUS ES APARTADO O CERRADO) -->
+        <div id="apartadoSection" class="hidden">
+          <div class="status-banner-apartado">
+            🎉 ¡Tu viaje está APARTADO! Completa los datos de tus pasajeros para emitir tus boletos oficiales.
+          </div>
+
+          <div class="pax-section">
+            <h3>🪪 Registro Oficial de Pasajeros</h3>
+            <p>Escribe los <strong>nombres completos</strong> tal como aparecen en su Visa / Pasaporte y la edad al momento del viaje.</p>
+
+            <form id="passengersForm">
+              <div id="passengersFields"></div>
+              <button type="submit" id="savePaxBtn" class="btn btn-primary btn-block" style="margin-top:14px;">
+                💾 Guardar Lista de Pasajeros
+              </button>
+              <p id="paxSaveStatus" class="hidden" style="color:#16a34a;font-weight:700;text-align:center;margin-top:12px;"></p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="cotizacion.js"></script>
+</body>
+</html>
