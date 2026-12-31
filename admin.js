@@ -12,7 +12,6 @@ const ADMIN_CONFIG = {
 const SCRIPT_URL = ADMIN_CONFIG.scriptProtocol + ADMIN_CONFIG.scriptPath;
 const WORKER_HOST = ADMIN_CONFIG.workerHost;
 const SESSION_KEY = ADMIN_CONFIG.sessionKey;
-const TOTP_KEY = 'magicpass_admin_totp';
 
 let allLeads = [];
 
@@ -28,11 +27,11 @@ document.addEventListener('DOMContentLoaded', () => {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const pass = document.getElementById('adminPassInput').value.trim();
-      const totpInput = document.getElementById('adminTotpInput');
-      const totp = totpInput ? totpInput.value.trim() : '';
-      if (!pass || !totp) return;
+      const otpInput = document.getElementById('adminTotpInput');
+      const otp = otpInput ? otpInput.value.trim() : '';
+      if (!pass || !otp) return;
 
-      const ok = await verifyAndLoad(pass, totp);
+      const ok = await verifyAndLoad(pass, otp);
       if (!ok) {
         document.getElementById('loginError').classList.remove('hidden');
       }
@@ -47,18 +46,16 @@ function showDashboard() {
 
 function logoutAdmin() {
   sessionStorage.removeItem(SESSION_KEY);
-  sessionStorage.removeItem(TOTP_KEY);
   location.reload();
 }
 
-async function verifyAndLoad(password, totp) {
+async function verifyAndLoad(password, otp) {
   try {
-    const url = `${SCRIPT_URL}?action=list&password=${encodeURIComponent(password)}&totp=${encodeURIComponent(totp)}`;
+    const url = `${SCRIPT_URL}?action=list&password=${encodeURIComponent(password)}&otp=${encodeURIComponent(otp)}`;
     const res = await fetch(url);
     const data = await res.json();
     if (data.ok) {
       sessionStorage.setItem(SESSION_KEY, password);
-      sessionStorage.setItem(TOTP_KEY, totp);
       document.getElementById('loginError').classList.add('hidden');
       showDashboard();
       allLeads = data.leads || [];
@@ -77,7 +74,6 @@ async function verifyAndLoad(password, totp) {
 
 async function loadLeads() {
   const password = sessionStorage.getItem(SESSION_KEY);
-  const totp = sessionStorage.getItem(TOTP_KEY) || '';
   if (!password) return;
 
   document.getElementById('loadingState').classList.remove('hidden');
@@ -85,7 +81,7 @@ async function loadLeads() {
   document.getElementById('emptyState').classList.add('hidden');
 
   try {
-    const url = `${SCRIPT_URL}?action=list&password=${encodeURIComponent(password)}&totp=${encodeURIComponent(totp)}`;
+    const url = `${SCRIPT_URL}?action=list&password=${encodeURIComponent(password)}&refresh=1`;
     const res = await fetch(url);
     const data = await res.json();
     document.getElementById('loadingState').classList.add('hidden');
@@ -102,6 +98,7 @@ async function loadLeads() {
     document.getElementById('loadingState').textContent = 'Error al cargar datos: ' + err.message;
   }
 }
+
 function updateKPIs(leads) {
   document.getElementById('kpiTotal').textContent = leads.length;
   document.getElementById('kpiNuevos').textContent = leads.filter(l => l.estatus === 'Nuevo').length;
@@ -270,19 +267,18 @@ function renderTable(leads) {
     `;
   }).join('');
 }
+
 async function changeLeadStatus(id, newStatus) {
   const password = sessionStorage.getItem(SESSION_KEY);
-  const totp = sessionStorage.getItem(TOTP_KEY) || '';
   try {
     const res = await fetch(SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'updateStatus', password, totp, id, estatus: newStatus })
+      body: JSON.stringify({ action: 'updateStatus', password, id, estatus: newStatus })
     });
     const data = await res.json();
     if (!data.ok) {
-      alert(data.error || 'Sesión expirada. Vuelve a iniciar sesión.');
-      logoutAdmin();
+      alert(data.error || 'Error de autorización.');
       return;
     }
     const item = allLeads.find(l => l.id === id);
@@ -297,17 +293,15 @@ async function changeLeadStatus(id, newStatus) {
 async function deleteLead(id) {
   if (!confirm(`¿Seguro que deseas eliminar la solicitud ${id}? Esta acción no se puede deshacer.`)) return;
   const password = sessionStorage.getItem(SESSION_KEY);
-  const totp = sessionStorage.getItem(TOTP_KEY) || '';
   try {
     const res = await fetch(SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'delete', password, totp, id })
+      body: JSON.stringify({ action: 'deleteLead', password, id })
     });
     const data = await res.json();
     if (!data.ok) {
-      alert(data.error || 'Sesión expirada. Vuelve a iniciar sesión.');
-      logoutAdmin();
+      alert(data.error || 'Error al eliminar.');
       return;
     }
     allLeads = allLeads.filter(l => l.id !== id);
@@ -335,9 +329,9 @@ function openQuoteModal(leadId) {
 
   document.getElementById('modalStatus').value = lead.estatus === 'Nuevo' ? 'Cotizado' : lead.estatus;
   document.getElementById('modalTotal').value = lead.precio_total || '';
-  document.getElementById('modalDeposit').value = lead.anticipo_requerido || '';
+  document.getElementById('modalDeposit').value = lead.anticipo || '';
   document.getElementById('modalPaid').value = lead.pagado || '';
-  document.getElementById('modalProposal').value = lead.propuesta_detalle || '';
+  document.getElementById('modalProposal').value = lead.incluye || '';
   document.getElementById('modalTicketsInfo').value = lead.boletos_info || '';
   document.getElementById('modalAdminNotes').value = lead.notas_admin || '';
 
@@ -409,26 +403,26 @@ function collectModalPassengers() {
   });
   return list;
 }
+
 async function saveQuote(sendWhatsApp) {
   const password = sessionStorage.getItem(SESSION_KEY);
-  const totp = sessionStorage.getItem(TOTP_KEY) || '';
   const id = document.getElementById('modalLeadId').value;
   const lead = allLeads.find(l => l.id === id);
   if (!lead) return false;
 
+  const pasajerosList = collectModalPassengers();
   const payload = {
-    action: 'updateQuote',
+    action: 'saveQuote',
     password,
-    totp,
     id,
     estatus: document.getElementById('modalStatus').value,
     precio_total: document.getElementById('modalTotal').value.trim(),
-    anticipo_requerido: document.getElementById('modalDeposit').value.trim(),
+    anticipo: document.getElementById('modalDeposit').value.trim(),
     pagado: document.getElementById('modalPaid').value.trim(),
-    propuesta_detalle: document.getElementById('modalProposal').value.trim(),
+    incluye: document.getElementById('modalProposal').value.trim(),
+    vigencia: lead.vigencia || '',
     boletos_info: document.getElementById('modalTicketsInfo').value.trim(),
-    notas_admin: document.getElementById('modalAdminNotes').value.trim(),
-    pasajeros: collectModalPassengers()
+    notas_admin: document.getElementById('modalAdminNotes').value.trim()
   };
 
   try {
@@ -439,12 +433,17 @@ async function saveQuote(sendWhatsApp) {
     });
     const data = await res.json();
     if (!data.ok) {
-      alert('Error al guardar: ' + (data.error || 'Sesión expirada.'));
-      if ((data.error || '').includes('Authenticator')) logoutAdmin();
+      alert('Error al guardar: ' + (data.error || 'Desconocido'));
       return false;
     }
 
-    Object.assign(lead, payload);
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'savePassengers', id, pasajeros: pasajerosList })
+    });
+
+    Object.assign(lead, payload, { pasajeros: pasajerosList });
     updateKPIs(allLeads);
     filterLeads();
     closeQuoteModal();
@@ -539,3 +538,4 @@ async function saveAndSendToChat() {
     }
   }
 }
+
