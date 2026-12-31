@@ -3,206 +3,183 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Administrativo | MagicPass Travel</title>
-  <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="admin.css" />
+  <title>Panel CRM | MagicPass Travel</title>
+  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="admin.css?v=3" />
 </head>
 <body class="admin-body">
 
-  <!-- PANTALLA DE ACCESO CON 2FA -->
-  <section id="loginSection" class="login-wrapper">
+  <!-- PANTALLA DE LOGIN -->
+  <div id="loginScreen" class="login-screen">
     <div class="login-card">
-      <div class="login-logo">✨ MagicPass<span>Admin</span></div>
-      <h1>Acceso Restringido (2FA)</h1>
-      <p>Ingresa tu contraseña y el código dinámico de 6 dígitos de tu app <strong>Google Authenticator</strong>.</p>
-      <form id="adminLoginForm" class="login-form">
-        <div class="form-group">
-          <label for="adminPassInput">Contraseña de Administrador</label>
-          <input type="password" id="adminPassInput" class="form-input" required placeholder="••••••••••••" />
-        </div>
-        <div class="form-group">
-          <label for="adminTotpInput">Código Google Authenticator (6 dígitos)</label>
-          <input type="text" id="adminTotpInput" class="form-input otp-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="000000" />
-        </div>
-        <p id="loginError" class="login-error hidden"></p>
-        <button type="submit" id="loginBtn" class="btn btn-primary btn-block">Verificar e Ingresar</button>
+      <div class="login-logo">✨ MagicPass <span>CRM</span></div>
+      <p>Ingresa tu contraseña de administrador para gestionar solicitudes y cotizaciones.</p>
+      <form id="loginForm">
+        <input type="password" id="adminPassInput" placeholder="Contraseña de administrador" required />
+        <button type="submit" class="btn-primary-full">Entrar al Panel</button>
       </form>
-      <a href="index.html" class="back-link">← Volver a la página pública</a>
+      <p id="loginError" class="error-msg hidden">Contraseña incorrecta. Intenta de nuevo.</p>
     </div>
-  </section>
+  </div>
 
   <!-- PANEL PRINCIPAL -->
-  <section id="dashboardSection" class="dashboard-wrapper hidden">
-    <header class="admin-topbar">
-      <div class="container topbar-content">
-        <div class="logo">✨ MagicPass<span>Admin</span></div>
-        <div class="topbar-actions">
-          <button type="button" id="refreshBtn" class="btn btn-outline-primary btn-sm">↻ Actualizar</button>
-          <button type="button" id="exportCsvBtn" class="btn btn-primary btn-sm">📥 Exportar CSV</button>
-          <button type="button" id="logoutBtn" class="btn btn-danger-outline btn-sm">Cerrar Sesión</button>
-        </div>
+  <div id="dashboardScreen" class="dashboard-screen hidden">
+    <header class="admin-header">
+      <div class="header-left">
+        <h1>✨ MagicPass <span>CRM</span></h1>
+        <span class="badge-live">● Conectado a Google Sheets</span>
+      </div>
+      <div class="header-actions">
+        <button onclick="loadLeads()" class="btn-secondary">🔄 Actualizar</button>
+        <button onclick="logoutAdmin()" class="btn-outline">Cerrar sesión</button>
       </div>
     </header>
 
-    <main class="container admin-main">
-      <!-- TARJETAS DE MÉTRICAS -->
-      <div class="kpi-grid">
+    <main class="admin-container">
+      <!-- KPIs -->
+      <section class="kpi-grid">
         <div class="kpi-card">
           <span class="kpi-label">Total Solicitudes</span>
           <strong id="kpiTotal" class="kpi-value">0</strong>
         </div>
         <div class="kpi-card kpi-new">
-          <span class="kpi-label">Nuevos / Por Cotizar</span>
+          <span class="kpi-label">Nuevos (Sin cotizar)</span>
           <strong id="kpiNuevos" class="kpi-value">0</strong>
         </div>
         <div class="kpi-card kpi-quoted">
-          <span class="kpi-label">Cotizados / Por Pagar</span>
+          <span class="kpi-label">Cotizados / En Proceso</span>
           <strong id="kpiCotizados" class="kpi-value">0</strong>
         </div>
         <div class="kpi-card kpi-closed">
-          <span class="kpi-label">Apartados / Listos</span>
+          <span class="kpi-label">Apartados / Liquidados</span>
           <strong id="kpiCerrados" class="kpi-value">0</strong>
         </div>
-      </div>
+      </section>
 
-      <!-- FILTROS -->
-      <div class="filters-bar">
-        <input type="text" id="searchInput" class="form-input" placeholder="Buscar por folio, nombre, teléfono o parque..." />
-        <select id="originFilter" class="form-select">
-          <option value="Todos">Todos los canales</option>
-          <option value="Web">Web</option>
-          <option value="Telegram">Telegram</option>
-          <option value="Messenger">Messenger</option>
+      <!-- BARRA DE FILTROS -->
+      <section class="filters-bar">
+        <input type="text" id="searchInput" placeholder="🔍 Buscar por nombre, teléfono, parque o folio..." oninput="filterLeads()" />
+        <select id="statusFilter" onchange="filterLeads()">
+          <option value="TODOS">Todos los estatus</option>
+          <option value="Nuevo">🆕 Nuevo</option>
+          <option value="Cotizado">📄 Cotizado</option>
+          <option value="Por Pagar Anticipo">⏳ Por Pagar Anticipo</option>
+          <option value="Apartado">💳 Apartado</option>
+          <option value="Liquidado">✅ Liquidado</option>
+          <option value="Boletos Enviados">🎟️ Boletos Enviados</option>
+          <option value="Cancelado">❌ Cancelado</option>
         </select>
-        <select id="statusFilter" class="form-select">
-          <option value="Todos">Todos los estatus</option>
-          <option value="Nuevo">Nuevo</option>
-          <option value="Cotizado">Cotizado</option>
-          <option value="Por Pagar Anticipo">Por Pagar Anticipo</option>
-          <option value="Apartado">Apartado</option>
-          <option value="Liquidado">Liquidado</option>
-          <option value="Boletos Enviados">Boletos Enviados</option>
-          <option value="Cancelado">Cancelado</option>
+        <select id="originFilter" onchange="filterLeads()">
+          <option value="TODOS">Todos los canales</option>
+          <option value="Web">🌐 Web</option>
+          <option value="Telegram">✈️ Telegram</option>
+          <option value="Messenger">💬 Messenger</option>
         </select>
-      </div>
+      </section>
 
-      <!-- TABLA DE LEADS -->
-      <div class="table-card">
-        <div id="loadingState" class="table-state">Cargando solicitudes desde Google Sheets...</div>
-        <div id="emptyState" class="table-state hidden">No se encontraron solicitudes con esos filtros.</div>
-        <div class="table-responsive">
-          <table id="leadsTable" class="leads-table hidden">
-            <thead>
-              <tr>
-                <th>Folio / Canal</th>
-                <th>Cliente / Contacto</th>
-                <th>Destino y Viajeros</th>
-                <th>Finanzas (Total / Pagado / Saldo)</th>
-                <th>Estatus</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="leadsTableBody"></tbody>
-          </table>
-        </div>
-      </div>
+      <!-- TABLA DE SOLICITUDES -->
+      <section class="table-wrapper">
+        <div id="loadingState" class="state-box">Cargando solicitudes desde Google Sheets...</div>
+        <div id="emptyState" class="state-box hidden">No se encontraron solicitudes con esos filtros.</div>
+        <table id="leadsTable" class="leads-table hidden">
+          <thead>
+            <tr>
+              <th>Folio / Canal</th>
+              <th>Cliente</th>
+              <th>Viaje Solicitado</th>
+              <th>Finanzas</th>
+              <th>Estatus</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTableBody"></tbody>
+        </table>
+      </section>
     </main>
-  </section>
+  </div>
 
-  <!-- MODAL DE COTIZACIÓN, CONTROL DE PAGOS, NOTAS Y ENTREGA DE BOLETOS -->
-  <div id="quoteModal" class="modal-backdrop hidden">
-    <div class="modal-box" style="max-width: 680px;">
+  <!-- MODAL DE COTIZACIÓN Y GESTIÓN DE RESERVA -->
+  <div id="quoteModal" class="modal-overlay hidden">
+    <div class="modal-box">
       <div class="modal-header">
         <div>
-          <span id="quoteModalFolio" class="badge-origin badge-web">FOLIO</span>
-          <h3 id="quoteModalClient" style="margin-top:4px;">Expediente de Cotización</h3>
+          <h2 id="modalTitle">Cotizar Solicitud</h2>
+          <small id="modalSubtitle" style="color:#64748b;"></small>
         </div>
-        <button type="button" onclick="closeQuoteModal()" class="modal-close">&times;</button>
+        <button type="button" onclick="closeQuoteModal()" class="btn-close">✕</button>
       </div>
 
-      <form id="quoteBuilderForm" class="quote-form">
-        <input type="hidden" id="qLeadId" />
-        <p id="qClientSummary" class="quote-summary-box"></p>
+      <form id="quoteForm">
+        <input type="hidden" id="modalLeadId" />
 
-        <!-- SECCIÓN 1: PROPUESTA Y PRECIOS -->
-        <div class="form-row">
+        <div class="modal-grid">
           <div class="form-group">
-            <label for="qPrecioTotal">Precio Total del Viaje *</label>
-            <input type="text" id="qPrecioTotal" class="form-input" required placeholder="Ej. $6,800 MXN o $390 USD" />
+            <label>Estatus de la Solicitud</label>
+            <select id="modalStatus">
+              <option value="Nuevo">🆕 Nuevo</option>
+              <option value="Cotizado">📄 Cotizado</option>
+              <option value="Por Pagar Anticipo">⏳ Por Pagar Anticipo</option>
+              <option value="Apartado">💳 Apartado</option>
+              <option value="Liquidado">✅ Liquidado</option>
+              <option value="Boletos Enviados">🎟️ Boletos Enviados</option>
+              <option value="Cancelado">❌ Cancelado</option>
+            </select>
           </div>
+
           <div class="form-group">
-            <label for="qAnticipo">Anticipo para Apartar *</label>
-            <input type="text" id="qAnticipo" class="form-input" required placeholder="Ej. $1,500 MXN o $100 USD" />
+            <label>Precio Total (MXN o USD)</label>
+            <input type="text" id="modalTotal" placeholder="Ej: $14,500 MXN" oninput="recalcModalBalance()" />
           </div>
+
+          <div class="form-group">
+            <label>Anticipo Requerido (para apartar)</label>
+            <input type="text" id="modalDeposit" placeholder="Ej: $4,000 MXN" />
+          </div>
+
+          <div class="form-group">
+            <label>Monto Pagado / Abonado hasta hoy</label>
+            <input type="text" id="modalPaid" placeholder="Ej: $0 MXN" oninput="recalcModalBalance()" />
+          </div>
+        </div>
+
+        <div class="balance-banner" id="modalBalanceBanner">
+          Saldo pendiente calculado: <strong id="modalBalancePreview">$0</strong>
         </div>
 
         <div class="form-group">
-          <label for="qIncluye">¿Qué incluye esta propuesta? (1 punto por línea) *</label>
-          <textarea id="qIncluye" class="form-textarea" rows="3" required placeholder="• 2 Entradas 1-Day Disneyland Resort&#10;• Asesoría para vincular boletos en App oficial&#10;• Garantía de precio congelado"></textarea>
+          <label>Desglose de la Propuesta (visible para el cliente en su enlace)</label>
+          <textarea id="modalProposal" rows="3" placeholder="Ej: Incluye 2 entradas adultos + 1 niño (1-Day Park Hopper) + Transporte redondo desde Tijuana..."></textarea>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="qVigencia">Vigencia de la tarifa</label>
-            <input type="text" id="qVigencia" class="form-input" placeholder="Ej. Válido hasta mañana 6:00 PM" />
+        <!-- SECCIÓN DE PASAJEROS REGISTRADOS -->
+        <div class="pax-admin-box">
+          <div class="pax-admin-header">
+            <label style="margin:0;">🪪 Pasajeros Registrados (para emisión de boletos)</label>
+            <button type="button" onclick="addAdminPassengerRow()" class="btn-mini">+ Agregar Pasajero</button>
           </div>
-          <div class="form-group">
-            <label for="qEstatus">Estatus del Expediente</label>
-            <select id="qEstatus" class="form-select">
-              <option value="Cotizado">Cotizado (Propuesta lista)</option>
-              <option value="Por Pagar Anticipo">Por Pagar Anticipo</option>
-              <option value="Apartado">Apartado (Anticipo recibido)</option>
-              <option value="Liquidado">Liquidado (100% pagado)</option>
-              <option value="Boletos Enviados">Boletos Enviados / Listo</option>
-              <option value="Cancelado">Cancelado</option>
-            </select>
-          </div>
+          <div id="adminPaxList" class="admin-pax-list"></div>
         </div>
 
-        <!-- SECCIÓN 2: CONTROL FINANCIERO Y BITÁCORA PRIVADA -->
-        <div class="admin-subpanel">
-          <h4>💰 Control de Pagos y Bitácora Privada (Solo Asesor)</h4>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="qPagado">Monto Abonado / Pagado hasta hoy</label>
-              <input type="text" id="qPagado" class="form-input" placeholder="Ej. $1,500 MXN (o $0)" />
-            </div>
-            <div class="form-group">
-              <label>Saldo Pendiente Calculado</label>
-              <div id="qSaldoCalculado" class="saldo-pill">Por calcular</div>
-            </div>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="qNotasAdmin">Notas Internas del Asesor (El cliente NO ve esto)</label>
-            <textarea id="qNotasAdmin" class="form-textarea" rows="2" placeholder="Ej. Transfirió $1,500 por BBVA el 15/ene. Recordar cobrar resto 5 días antes del cruce."></textarea>
-          </div>
+        <!-- SECCIÓN DE ENTREGA DE BOLETOS -->
+        <div class="form-group">
+          <label>🎟️ Folios / Códigos de Boletos o Enlace de Descarga (visible cuando esté Liquidado/Enviado)</label>
+          <textarea id="modalTicketsInfo" rows="2" placeholder="Ej: Confirmación Disney #84920194 | Enlace PDF: https://..."></textarea>
         </div>
 
-        <!-- SECCIÓN 3: ENTREGA DE BOLETOS OFICIALES -->
-        <div class="admin-subpanel tickets-subpanel">
-          <h4>🎟️ Entrega de Boletos Oficiales (Visible para el cliente al estar en "Boletos Enviados")</h4>
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="qBoletosInfo">Códigos de Confirmación (App Disney/Universal) o Enlace Google Drive de PDFs</label>
-            <textarea id="qBoletosInfo" class="form-textarea" rows="2" placeholder="Ej. Código Disney: #84920184 (Vincular en App Disneyland) | PDFs: https://google.com..."></textarea>
-          </div>
+        <div class="form-group">
+          <label>📝 Notas Internas del Asesor (privadas, no las ve el cliente)</label>
+          <textarea id="modalAdminNotes" rows="2" placeholder="Ej: Cliente pidió pagar el viernes, confirmar horario de cruce..."></textarea>
         </div>
 
-        <!-- PASAJEROS REGISTRADOS POR EL CLIENTE -->
-        <div id="qPassengersBox" class="passengers-preview hidden">
-          <h4>🪪 Pasajeros Registrados por el Cliente</h4>
-          <ul id="qPassengersList"></ul>
+        <div class="modal-footer">
+          <button type="button" onclick="saveQuote(false)" class="btn-secondary">💾 Solo Guardar</button>
+          <button type="button" onclick="saveQuote(true)" class="btn-primary">📲 Guardar y Enviar WhatsApp</button>
+          <button type="button" id="btnSendChatQuote" onclick="saveAndSendToChat()" class="btn-chat-send hidden">✈️ Guardar y Enviar al Chat</button>
         </div>
-
-        <div class="quote-modal-actions">
-          <button type="submit" id="saveQuoteBtn" class="btn btn-primary">💾 Guardar Expediente</button>
-          <button type="button" id="copyQuoteLinkBtn" class="btn btn-outline-primary">🔗 Copiar Link Cliente</button>
-          <button type="button" id="sendQuoteWaBtn" class="btn btn-success">📲 Enviar por WhatsApp</button>
-        </div>
-        <p id="quoteSaveFeedback" class="save-feedback hidden"></p>
       </form>
     </div>
   </div>
 
-  <script src="admin.js"></script>
+  <script src="admin.js?v=3"></script>
 </body>
 </html>
