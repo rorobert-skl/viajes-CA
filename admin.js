@@ -12,6 +12,7 @@ const ADMIN_CONFIG = {
 const SCRIPT_URL = ADMIN_CONFIG.scriptProtocol + ADMIN_CONFIG.scriptPath;
 const WORKER_HOST = ADMIN_CONFIG.workerHost;
 const SESSION_KEY = ADMIN_CONFIG.sessionKey;
+const TOTP_KEY = 'magicpass_admin_totp';
 
 let allLeads = [];
 
@@ -27,9 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const pass = document.getElementById('adminPassInput').value.trim();
-      if (!pass) return;
+      const totpInput = document.getElementById('adminTotpInput');
+      const totp = totpInput ? totpInput.value.trim() : '';
+      if (!pass || !totp) return;
 
-      const ok = await verifyAndLoad(pass);
+      const ok = await verifyAndLoad(pass, totp);
       if (!ok) {
         document.getElementById('loginError').classList.remove('hidden');
       }
@@ -44,15 +47,18 @@ function showDashboard() {
 
 function logoutAdmin() {
   sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(TOTP_KEY);
   location.reload();
 }
 
-async function verifyAndLoad(password) {
+async function verifyAndLoad(password, totp) {
   try {
-    const res = await fetch(`${SCRIPT_URL}?action=list&password=${encodeURIComponent(password)}`);
+    const url = `${SCRIPT_URL}?action=list&password=${encodeURIComponent(password)}&totp=${encodeURIComponent(totp)}`;
+    const res = await fetch(url);
     const data = await res.json();
     if (data.ok) {
       sessionStorage.setItem(SESSION_KEY, password);
+      sessionStorage.setItem(TOTP_KEY, totp);
       document.getElementById('loginError').classList.add('hidden');
       showDashboard();
       allLeads = data.leads || [];
@@ -60,6 +66,8 @@ async function verifyAndLoad(password) {
       renderTable(allLeads);
       return true;
     }
+    const errEl = document.getElementById('loginError');
+    if (errEl && data.error) errEl.textContent = data.error;
     return false;
   } catch (err) {
     alert('Error de conexión con Google Sheets: ' + err.message);
@@ -69,6 +77,7 @@ async function verifyAndLoad(password) {
 
 async function loadLeads() {
   const password = sessionStorage.getItem(SESSION_KEY);
+  const totp = sessionStorage.getItem(TOTP_KEY) || '';
   if (!password) return;
 
   document.getElementById('loadingState').classList.remove('hidden');
@@ -76,7 +85,8 @@ async function loadLeads() {
   document.getElementById('emptyState').classList.add('hidden');
 
   try {
-    const res = await fetch(`${SCRIPT_URL}?action=list&password=${encodeURIComponent(password)}`);
+    const url = `${SCRIPT_URL}?action=list&password=${encodeURIComponent(password)}&totp=${encodeURIComponent(totp)}`;
+    const res = await fetch(url);
     const data = await res.json();
     document.getElementById('loadingState').classList.add('hidden');
 
@@ -92,7 +102,6 @@ async function loadLeads() {
     document.getElementById('loadingState').textContent = 'Error al cargar datos: ' + err.message;
   }
 }
-
 function updateKPIs(leads) {
   document.getElementById('kpiTotal').textContent = leads.length;
   document.getElementById('kpiNuevos').textContent = leads.filter(l => l.estatus === 'Nuevo').length;
@@ -123,6 +132,7 @@ function filterLeads() {
 
   renderTable(filtered);
 }
+
 function formatCleanDate(rawDate) {
   if (!rawDate) return 'Por confirmar';
   const str = String(rawDate).trim();
@@ -262,12 +272,19 @@ function renderTable(leads) {
 }
 async function changeLeadStatus(id, newStatus) {
   const password = sessionStorage.getItem(SESSION_KEY);
+  const totp = sessionStorage.getItem(TOTP_KEY) || '';
   try {
-    await fetch(SCRIPT_URL, {
+    const res = await fetch(SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'updateStatus', password, id, estatus: newStatus })
+      body: JSON.stringify({ action: 'updateStatus', password, totp, id, estatus: newStatus })
     });
+    const data = await res.json();
+    if (!data.ok) {
+      alert(data.error || 'Sesión expirada. Vuelve a iniciar sesión.');
+      logoutAdmin();
+      return;
+    }
     const item = allLeads.find(l => l.id === id);
     if (item) item.estatus = newStatus;
     updateKPIs(allLeads);
@@ -280,12 +297,19 @@ async function changeLeadStatus(id, newStatus) {
 async function deleteLead(id) {
   if (!confirm(`¿Seguro que deseas eliminar la solicitud ${id}? Esta acción no se puede deshacer.`)) return;
   const password = sessionStorage.getItem(SESSION_KEY);
+  const totp = sessionStorage.getItem(TOTP_KEY) || '';
   try {
-    await fetch(SCRIPT_URL, {
+    const res = await fetch(SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'delete', password, id })
+      body: JSON.stringify({ action: 'delete', password, totp, id })
     });
+    const data = await res.json();
+    if (!data.ok) {
+      alert(data.error || 'Sesión expirada. Vuelve a iniciar sesión.');
+      logoutAdmin();
+      return;
+    }
     allLeads = allLeads.filter(l => l.id !== id);
     updateKPIs(allLeads);
     filterLeads();
@@ -387,13 +411,15 @@ function collectModalPassengers() {
 }
 async function saveQuote(sendWhatsApp) {
   const password = sessionStorage.getItem(SESSION_KEY);
+  const totp = sessionStorage.getItem(TOTP_KEY) || '';
   const id = document.getElementById('modalLeadId').value;
   const lead = allLeads.find(l => l.id === id);
-  if (!lead) return;
+  if (!lead) return false;
 
   const payload = {
     action: 'updateQuote',
     password,
+    totp,
     id,
     estatus: document.getElementById('modalStatus').value,
     precio_total: document.getElementById('modalTotal').value.trim(),
@@ -413,8 +439,9 @@ async function saveQuote(sendWhatsApp) {
     });
     const data = await res.json();
     if (!data.ok) {
-      alert('Error al guardar: ' + (data.error || 'Desconocido'));
-      return;
+      alert('Error al guardar: ' + (data.error || 'Sesión expirada.'));
+      if ((data.error || '').includes('Authenticator')) logoutAdmin();
+      return false;
     }
 
     Object.assign(lead, payload);
@@ -426,7 +453,7 @@ async function saveQuote(sendWhatsApp) {
       const cleanPhone = (lead.telefono || '').replace(/\D/g, '');
       if (cleanPhone.length < 10) {
         alert('Cotización guardada. Este cliente no tiene teléfono WhatsApp válido; usa el botón de envío al chat.');
-        return;
+        return true;
       }
       const waPhone = cleanPhone.length === 10 ? '521' + cleanPhone : cleanPhone;
       const quoteUrl = getPublicQuoteUrl(lead.id);
@@ -443,8 +470,10 @@ async function saveQuote(sendWhatsApp) {
     } else {
       alert('✅ Cambios guardados correctamente.');
     }
+    return true;
   } catch (err) {
     alert('Error de red al guardar: ' + err.message);
+    return false;
   }
 }
 
@@ -470,7 +499,8 @@ async function saveAndSendToChat() {
   }
 
   try {
-    await saveQuote(false);
+    const saved = await saveQuote(false);
+    if (!saved) return;
 
     const quoteUrl = getPublicQuoteUrl(lead.id);
     const total = document.getElementById('modalTotal').value.trim() || 'Por confirmar';

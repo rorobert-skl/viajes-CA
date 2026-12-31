@@ -16,9 +16,10 @@
       <p>Ingresa tu contraseña de administrador para gestionar solicitudes y cotizaciones.</p>
       <form id="loginForm">
         <input type="password" id="adminPassInput" placeholder="Contraseña de administrador" required />
+        <input type="text" id="adminTotpInput" placeholder="Código Google Authenticator (6 dígitos)" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required />
         <button type="submit" class="btn-primary-full">Entrar al Panel</button>
       </form>
-      <p id="loginError" class="error-msg hidden">Contraseña incorrecta. Intenta de nuevo.</p>
+      <p id="loginError" class="error-msg hidden">Contraseña o código Authenticator incorrecto.</p>
     </div>
   </div>
 
@@ -180,6 +181,6 @@
     </div>
   </div>
 
-  <script src="admin.js?v=3"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 </html>
