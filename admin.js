@@ -426,23 +426,18 @@ async function saveQuote(sendWhatsApp) {
   };
 
   try {
-    const res = await fetch(SCRIPT_URL, {
+    const resQuote = await fetch(SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
-    if (!data.ok) {
-      alert('Error al guardar: ' + (data.error || 'Desconocido'));
-      return false;
-    }
-    const data = await res.json();
-    if (!data.ok) {
-      alert('Error al guardar: ' + (data.error || 'Desconocido'));
+    const quoteResult = await resQuote.json();
+    if (!quoteResult.ok) {
+      alert('Error al guardar: ' + (quoteResult.error || 'Desconocido'));
       return false;
     }
 
-     await fetch(SCRIPT_URL, {
+    await fetch(SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'savePassengers', id, pasajeros: pasajerosList })
@@ -516,7 +511,7 @@ async function saveAndSendToChat() {
       `💰 Total: ${total}\n\n` +
       `Toca el botón de abajo para revisar todos los detalles, registrar pasajeros y descargar tus pases:`;
 
-    const res = await fetch(WORKER_HOST, {
+    const resChat = await fetch(WORKER_HOST, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -528,11 +523,11 @@ async function saveAndSendToChat() {
       })
     });
 
-    const data = await res.json();
-    if (data.ok) {
+    const chatResult = await resChat.json();
+    if (chatResult.ok) {
       alert('✅ Cotización guardada y enviada directo al ' + lead.origen + ' del cliente.');
     } else {
-      alert('⚠️ Se guardó en Sheets, pero hubo un error al enviar al chat: ' + (data.error || 'Error desconocido'));
+      alert('⚠️ Se guardó en Sheets, pero hubo un error al enviar al chat: ' + (chatResult.error || 'Error desconocido'));
     }
   } catch (err) {
     alert('⚠️ Error de red al conectar con el bot: ' + err.message);
@@ -543,4 +538,3 @@ async function saveAndSendToChat() {
     }
   }
 }
-
