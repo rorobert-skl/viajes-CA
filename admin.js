@@ -4,9 +4,10 @@
 const ADMIN_CONFIG = {
   whatsappNumber: '5216646660011',
   scriptProtocol: 'https' + '://',
-  scriptHost: ''script.google.com/macros/s/AKfycbxWP6DHFf32lG9ytEU0LxssuEez7hrxBiUjY8XormeEgXv1OBqF2cSSwbitY_x0-gmHkg/exec',
+  scriptHost: 'script.google.com/macros/s/AKfycbxWP6DHFf32lG9ytEU0LxssuEez7hrxBiUjY8XormeEgXv1OBqF2cSSwbitY_x0-gmHkg/exec',
   sessionKey: 'magicpass_admin_pass'
 };
+
 
 let allLeads = [];
 
